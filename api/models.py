@@ -879,6 +879,23 @@ class SignupResult(TokenPair):
     verification_sent: bool = Field(description="False when email isn't configured; the account still works")
 
 
+class HsfSignIn(BaseModel):
+    """POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account."""
+    status: Literal["signed_in", "needs_signup"]
+    email: str = Field(description="The HS Finest account's email")
+    access_token: Optional[str] = None
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: Optional[int] = None
+    refresh_token: Optional[str] = None
+    signup_ticket: Optional[str] = Field(default=None, description=(
+        "needs_signup only: pass to POST /v1/auth/hsf/signup with accept_terms within 15 minutes"))
+
+
+class HsfSignupResult(TokenPair):
+    email: str
+    trial_ends: Optional[str] = Field(default=None, description="End of the free Pro trial that started, if one did")
+
+
 class Message(BaseModel):
     ok: bool = True
     message: str

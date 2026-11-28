@@ -8481,6 +8481,221 @@
     "title": "Health",
     "type": "object"
    },
+   "HsfCodeBody": {
+    "properties": {
+     "client": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client"
+     },
+     "code": {
+      "description": "The one-time code accounts.hsfinest.com sent back",
+      "maxLength": 512,
+      "minLength": 8,
+      "title": "Code",
+      "type": "string"
+     },
+     "code_verifier": {
+      "description": "PKCE verifier the website made for this sign-in",
+      "maxLength": 128,
+      "minLength": 43,
+      "title": "Code Verifier",
+      "type": "string"
+     },
+     "redirect_uri": {
+      "description": "The callback URL used for this sign-in",
+      "maxLength": 300,
+      "minLength": 8,
+      "title": "Redirect Uri",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "code_verifier",
+     "redirect_uri"
+    ],
+    "title": "HsfCodeBody",
+    "type": "object"
+   },
+   "HsfSignIn": {
+    "description": "POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account.",
+    "properties": {
+     "access_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Access Token"
+     },
+     "email": {
+      "description": "The HS Finest account's email",
+      "title": "Email",
+      "type": "string"
+     },
+     "expires_in": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires In"
+     },
+     "refresh_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refresh Token"
+     },
+     "signup_ticket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "needs_signup only: pass to POST /v1/auth/hsf/signup with accept_terms within 15 minutes",
+      "title": "Signup Ticket"
+     },
+     "status": {
+      "enum": [
+       "signed_in",
+       "needs_signup"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "token_type": {
+      "const": "bearer",
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "email"
+    ],
+    "title": "HsfSignIn",
+    "type": "object"
+   },
+   "HsfSignupBody": {
+    "properties": {
+     "accept_terms": {
+      "description": "The sign-up agreement checkbox (Terms of Service and research-only use)",
+      "title": "Accept Terms",
+      "type": "boolean"
+     },
+     "attribution": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Web sign-ups: first-visit utm_* tags and referrer",
+      "title": "Attribution"
+     },
+     "client": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client"
+     },
+     "signup_ticket": {
+      "maxLength": 2048,
+      "minLength": 20,
+      "title": "Signup Ticket",
+      "type": "string"
+     }
+    },
+    "required": [
+     "signup_ticket",
+     "accept_terms"
+    ],
+    "title": "HsfSignupBody",
+    "type": "object"
+   },
+   "HsfSignupResult": {
+    "properties": {
+     "access_token": {
+      "title": "Access Token",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "expires_in": {
+      "description": "Access token lifetime in seconds",
+      "title": "Expires In",
+      "type": "integer"
+     },
+     "refresh_token": {
+      "description": "Single use; POST /v1/auth/refresh returns a new one",
+      "title": "Refresh Token",
+      "type": "string"
+     },
+     "token_type": {
+      "const": "bearer",
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+     },
+     "trial_ends": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "End of the free Pro trial that started, if one did",
+      "title": "Trial Ends"
+     }
+    },
+    "required": [
+     "access_token",
+     "expires_in",
+     "refresh_token",
+     "email"
+    ],
+    "title": "HsfSignupResult",
+    "type": "object"
+   },
    "IndexQuote": {
     "properties": {
      "chg_pct": {
@@ -27330,6 +27545,105 @@
      }
     },
     "summary": "Email Link Confirm"
+   }
+  },
+  "/v1/auth/hsf": {
+   "post": {
+    "description": "Finish \"Sign in with HS Finest\": swap the code (server to server, with HSF's client secret),\nthen sign in the linked or same-email account, or answer needs_signup with a ticket.",
+    "operationId": "hsf_sign_in_v1_auth_hsf_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HsfCodeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HsfSignIn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "description": "Expired or reused code, or an unexpected callback URL"
+     },
+     "403": {
+      "description": "HS Finest email not confirmed, or the account is turned off"
+     },
+     "409": {
+      "description": "This HSF account is linked to a different HS Finest account"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "502": {
+      "description": "accounts.hsfinest.com unreachable"
+     },
+     "503": {
+      "description": "Sign in with HS Finest isn't configured"
+     }
+    },
+    "summary": "Hsf Sign In"
+   }
+  },
+  "/v1/auth/hsf/signup": {
+   "post": {
+    "description": "Create the HSF account for a new person who signed in with HS Finest, after the usage\nagreement. The email counts as confirmed, so the free Pro trial starts now.",
+    "operationId": "hsf_sign_up_v1_auth_hsf_signup_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HsfSignupBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HsfSignupResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "description": "Agreement not accepted, or the ticket expired"
+     },
+     "409": {
+      "description": "An HSF account already exists for this email or HS Finest account"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     }
+    },
+    "summary": "Hsf Sign Up"
    }
   },
   "/v1/auth/login": {

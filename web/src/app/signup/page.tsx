@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { SignupForm } from "@/features/AuthForms";
+import { hsfSignInEnabled } from "@/server/hsfSso";
 import { termsPublished } from "@/server/legalStatus";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -13,7 +14,7 @@ export default async function Page() {
   return (
     <main className="center">
       <Suspense>
-        <SignupForm terms={terms} />
+        <SignupForm terms={terms} hsf={hsfSignInEnabled()} />
       </Suspense>
     </main>
   );

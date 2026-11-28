@@ -1363,6 +1363,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/hsf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hsf Sign In
+         * @description Finish "Sign in with HS Finest": swap the code (server to server, with HSF's client secret),
+         *     then sign in the linked or same-email account, or answer needs_signup with a ticket.
+         */
+        post: operations["hsf_sign_in_v1_auth_hsf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/hsf/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hsf Sign Up
+         * @description Create the HSF account for a new person who signed in with HS Finest, after the usage
+         *     agreement. The email counts as confirmed, so the free Pro trial starts now.
+         */
+        post: operations["hsf_sign_up_v1_auth_hsf_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -6924,6 +6966,106 @@ export interface components {
         Health: {
             /** Ok */
             ok: boolean;
+        };
+        /** HsfCodeBody */
+        HsfCodeBody: {
+            /** Client */
+            client?: string | null;
+            /**
+             * Code
+             * @description The one-time code accounts.hsfinest.com sent back
+             */
+            code: string;
+            /**
+             * Code Verifier
+             * @description PKCE verifier the website made for this sign-in
+             */
+            code_verifier: string;
+            /**
+             * Redirect Uri
+             * @description The callback URL used for this sign-in
+             */
+            redirect_uri: string;
+        };
+        /**
+         * HsfSignIn
+         * @description POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account.
+         */
+        HsfSignIn: {
+            /** Access Token */
+            access_token?: string | null;
+            /**
+             * Email
+             * @description The HS Finest account's email
+             */
+            email: string;
+            /** Expires In */
+            expires_in?: number | null;
+            /** Refresh Token */
+            refresh_token?: string | null;
+            /**
+             * Signup Ticket
+             * @description needs_signup only: pass to POST /v1/auth/hsf/signup with accept_terms within 15 minutes
+             */
+            signup_ticket?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "signed_in" | "needs_signup";
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+        };
+        /** HsfSignupBody */
+        HsfSignupBody: {
+            /**
+             * Accept Terms
+             * @description The sign-up agreement checkbox (Terms of Service and research-only use)
+             */
+            accept_terms: boolean;
+            /**
+             * Attribution
+             * @description Web sign-ups: first-visit utm_* tags and referrer
+             */
+            attribution?: {
+                [key: string]: string;
+            } | null;
+            /** Client */
+            client?: string | null;
+            /** Signup Ticket */
+            signup_ticket: string;
+        };
+        /** HsfSignupResult */
+        HsfSignupResult: {
+            /** Access Token */
+            access_token: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires In
+             * @description Access token lifetime in seconds
+             */
+            expires_in: number;
+            /**
+             * Refresh Token
+             * @description Single use; POST /v1/auth/refresh returns a new one
+             */
+            refresh_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /**
+             * Trial Ends
+             * @description End of the free Pro trial that started, if one did
+             */
+            trial_ends?: string | null;
         };
         /** IndexQuote */
         IndexQuote: {
@@ -16725,6 +16867,121 @@ export interface operations {
             };
             /** @description Invalid, expired or used link */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
+    hsf_sign_in_v1_auth_hsf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HsfCodeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HsfSignIn"];
+                };
+            };
+            /** @description Expired or reused code, or an unexpected callback URL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description HS Finest email not confirmed, or the account is turned off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This HSF account is linked to a different HS Finest account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description accounts.hsfinest.com unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in with HS Finest isn't configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hsf_sign_up_v1_auth_hsf_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HsfSignupBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HsfSignupResult"];
+                };
+            };
+            /** @description Agreement not accepted, or the ticket expired */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An HSF account already exists for this email or HS Finest account */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
