@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { NOT_INVITED } from "@/server/auth";
 import type { Upstream } from "@/server/bff";
 import { REFRESH_COOKIE } from "@/server/cookies";
-import { HSF_STATE_COOKIE, HSF_TICKET_COOKIE, finishHsfSignIn, finishHsfSignup, hsfConfig, startHsfSignIn } from "@/server/hsfSso";
+import { HSF_STATE_COOKIE, HSF_TICKET_COOKIE, finishHsfSignIn, finishHsfSignup, hsfCallbackRedirect, hsfConfig, startHsfSignIn } from "@/server/hsfSso";
 import { hsfStartHref } from "@/lib/nextPath";
 
 import { jsonResponse, jwt, setCookies } from "./helpers";
@@ -156,5 +156,19 @@ describe("Sign in with HS Finest: creating the account", () => {
     expect((await finishHsfSignup(post("/api/auth/hsf/signup", { accept_terms: true },
       { cookies: { [HSF_TICKET_COOKIE]: "t" }, origin: "https://evil.example" }), up)).status).toBe(403);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("GET /api/auth/hsf/callback", () => {
+  it("passes the code and state on to the sign-in page, and nothing else", () => {
+    const res = hsfCallbackRedirect(new Request(`https://${HOST}/api/auth/hsf/callback?code=abc123&state=s1&extra=evil`));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/login/hsf?code=abc123&state=s1");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("passes a cancelled sign-in's error on too", () => {
+    const res = hsfCallbackRedirect(new Request(`https://${HOST}/api/auth/hsf/callback?error=access_denied&state=s1`));
+    expect(res.headers.get("location")).toBe("/login/hsf?state=s1&error=access_denied");
   });
 });

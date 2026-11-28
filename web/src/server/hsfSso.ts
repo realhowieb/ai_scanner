@@ -3,7 +3,7 @@
 //
 // 1. GET /api/auth/hsf/start makes a PKCE verifier and a state, keeps them in a short-lived HttpOnly
 //    cookie and sends the browser to accounts.hsfinest.com.
-// 2. accounts.hsfinest.com sends it back to /login/hsf with a one-time code; that page posts the
+// 2. accounts.hsfinest.com sends it back to /api/auth/hsf/callback, which forwards to /login/hsf; that page posts the
 //    code to /api/auth/hsf, which checks the state and hands code + verifier to the API. The API
 //    swaps the code itself with HSF's client secret (it never sees one from here).
 // 3. Signed in: the token pair goes into the session cookies, as with a password. A new person gets
@@ -175,4 +175,21 @@ export async function finishHsfSignup(req: Request, upstream: Upstream): Promise
   }
   const out = (await res.json()) as TokenPair & { email?: string };
   return json({ ok: true, email: out.email ?? "" }, 201, id, [clearTicket, ...sessionCookies(out)]);
+}
+
+/** GET /api/auth/hsf/callback: the callback URL registered in Supabase. Passes the code and state
+ * (or the error) on to the /login/hsf page, which finishes the sign-in with a click-free POST.
+ * Set HSF_OAUTH_REDIRECT_URI (web) and HSF_OAUTH_REDIRECT_URIS (API) to this address. */
+export function hsfCallbackRedirect(req: Request): Response {
+  const from = new URL(req.url).searchParams;
+  const keep = new URLSearchParams();
+  for (const k of ["code", "state", "error", "error_description"]) {
+    const v = from.get(k);
+    if (v && v.length <= 1024) keep.set(k, v);
+  }
+  const qs = keep.toString();
+  return new Response(null, {
+    status: 302,
+    headers: { location: `/login/hsf${qs ? `?${qs}` : ""}`, "cache-control": "no-store", "referrer-policy": "no-referrer" },
+  });
 }

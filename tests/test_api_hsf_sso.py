@@ -130,8 +130,17 @@ class SignInTests(HsfSsoTestCase):
         self.assertEqual(self.token_calls, [])
 
     def test_not_configured(self):
-        with mock.patch.dict(os.environ, {"HSF_OAUTH_CLIENT_SECRET": ""}):
+        with mock.patch.dict(os.environ, {"HSF_OAUTH_CLIENT_ID": ""}):
             self.assertEqual(self.finish(self.code_for("hsf-1", "pro@example.com")).status_code, 503)
+
+    def test_public_client_sends_client_id_and_no_secret(self):
+        with mock.patch.dict(os.environ, {"HSF_OAUTH_CLIENT_SECRET": ""}):
+            r = self.finish(self.code_for("hsf-1", "pro@example.com"))
+        self.assertEqual(r.status_code, 200, r.text)
+        call = self.token_calls[0]
+        self.assertIsNone(call["auth"])
+        self.assertEqual(call["data"]["client_id"], "scanner-client")
+        self.assertEqual(call["data"]["code_verifier"], VERIFIER)
 
 
 class SignUpTests(HsfSsoTestCase):

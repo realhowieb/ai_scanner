@@ -2,8 +2,8 @@
 server, the same account as FirstKnock and TollGuard).
 
 The website sends the person to accounts.hsfinest.com and gets back a one-time code. The API swaps
-the code for the person's identity itself, with HSF's client secret (it never trusts an identity
-handed to it), then:
+the code for the person's identity itself, server to server (it never trusts an identity handed
+to it), then:
 
 - HS Finest account already linked to an HSF account: sign in.
 - An HSF account with the same, confirmed email: link it and sign in.
@@ -12,8 +12,8 @@ handed to it), then:
 Environment (API service):
   HSF_ACCOUNTS_SUPABASE_URL   https://<project>.supabase.co
   HSF_ACCOUNTS_ANON_KEY       the project's publishable/anon key (sent as `apikey`)
-  HSF_OAUTH_CLIENT_ID         Stock Scanner's OAuth client (confidential)
-  HSF_OAUTH_CLIENT_SECRET     its secret
+  HSF_OAUTH_CLIENT_ID         Stock Scanner's OAuth client
+  HSF_OAUTH_CLIENT_SECRET     its secret, for a confidential client (leave unset for a public one)
   HSF_OAUTH_REDIRECT_URIS     comma-separated callback URLs the website may use
 """
 from __future__ import annotations
@@ -59,7 +59,7 @@ def config() -> Optional[Config]:
     cid = os.getenv("HSF_OAUTH_CLIENT_ID", "").strip()
     secret = os.getenv("HSF_OAUTH_CLIENT_SECRET", "").strip()
     uris = tuple(u.strip() for u in os.getenv("HSF_OAUTH_REDIRECT_URIS", "").split(",") if u.strip())
-    if not (url.startswith("https://") and cid and secret and uris):
+    if not (url.startswith("https://") and cid and uris):
         return None
     return Config(url, os.getenv("HSF_ACCOUNTS_ANON_KEY", "").strip(), cid, secret, uris)
 
@@ -73,7 +73,10 @@ def _headers(cfg: Config, extra: Optional[Dict[str, str]] = None) -> Dict[str, s
 
 
 def identify(code: str, code_verifier: str, redirect_uri: str) -> Identity:
-    """Swap the one-time code for an access token (client_secret_basic + PKCE) and read who it is."""
+    """Swap the one-time code for an access token and read who it is. PKCE always; plus the client
+    secret (client_secret_basic) when Stock Scanner is registered as a confidential client. A public
+    client sends only its client_id: the code is bound to the PKCE verifier and to the exact
+    registered callback URL, so it's useless to anyone else."""
     import requests  # loaded only when used: some deployments (billing-only) don't install it
 
     cfg = config()
@@ -82,10 +85,14 @@ def identify(code: str, code_verifier: str, redirect_uri: str) -> Identity:
     if redirect_uri not in cfg.redirect_uris:
         raise HsfSignInError("This sign-in came back to an unexpected address. Start again.")
     try:
-        res = requests.post(f"{cfg.supabase_url}/auth/v1/oauth/token", auth=(cfg.client_id, cfg.client_secret),
-                            headers=_headers(cfg), timeout=_TIMEOUT_S,
-                            data={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
-                                  "code_verifier": code_verifier})
+        form = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
+                "code_verifier": code_verifier}
+        if cfg.client_secret:
+            res = requests.post(f"{cfg.supabase_url}/auth/v1/oauth/token", auth=(cfg.client_id, cfg.client_secret),
+                                headers=_headers(cfg), timeout=_TIMEOUT_S, data=form)
+        else:
+            res = requests.post(f"{cfg.supabase_url}/auth/v1/oauth/token", headers=_headers(cfg),
+                                timeout=_TIMEOUT_S, data={**form, "client_id": cfg.client_id})
     except requests.RequestException as e:
         raise HsfSignInError("Couldn't reach HS Finest accounts. Try again.", 502) from e
     if res.status_code != 200:
