@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
 import jwt
-import requests
 
 TICKET_TTL_S = 15 * 60
 _TIMEOUT_S = 15
@@ -75,6 +74,8 @@ def _headers(cfg: Config, extra: Optional[Dict[str, str]] = None) -> Dict[str, s
 
 def identify(code: str, code_verifier: str, redirect_uri: str) -> Identity:
     """Swap the one-time code for an access token (client_secret_basic + PKCE) and read who it is."""
+    import requests  # loaded only when used: some deployments (billing-only) don't install it
+
     cfg = config()
     if cfg is None:
         raise HsfSignInError("Sign in with HS Finest isn't available right now.", 503)

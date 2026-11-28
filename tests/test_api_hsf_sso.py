@@ -36,8 +36,8 @@ class HsfSsoTestCase(AccountApiTestCase):
         self.token_calls = []
         self.welcomed, self.trials, self.signups = [], [], []
         for target, fn in (
-            ("api.hsf_sso.requests.post", self._token),
-            ("api.hsf_sso.requests.get", self._userinfo),
+            ("requests.post", self._token),
+            ("requests.get", self._userinfo),
             ("db.hsf_links.username_for", lambda sub: next((u for u, s in self.links.items() if s == sub), None)),
             ("db.hsf_links.linked_id", lambda u: self.links.get(u)),
             ("db.hsf_links.link", self._link),
