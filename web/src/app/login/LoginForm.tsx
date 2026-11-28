@@ -12,7 +12,7 @@ import type { FormEvent } from "react";
 import { messageFrom, newRequestId } from "@/api/client";
 import { WAKING_UP, useSlow } from "@/components/ui";
 import { forgetEmail, rememberEmail, useLastEmail } from "@/lib/lastEmail";
-import { safeNext, withNext } from "@/lib/nextPath";
+import { hsfStartHref, safeNext, withNext } from "@/lib/nextPath";
 import { writeCachedMe } from "@/session/meCache";
 import { parseRetryAfter } from "@/lib/retryAfter";
 
@@ -36,7 +36,7 @@ export async function finishSignIn(next: string): Promise<{ error: string; suppo
   };
 }
 
-export function LoginForm() {
+export function LoginForm({ hsf = false }: { hsf?: boolean } = {}) {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const expired = params.get("expired") === "1";
@@ -183,6 +183,7 @@ export function LoginForm() {
           ) : (
             <button type="button" className="btn btn-block" onClick={() => switchMode("password")}>Use my password instead</button>
           )}
+          {hsf && <a className="btn btn-block" href={hsfStartHref(params.get("next"))}>Sign in with HS Finest</a>}
         </>
       )}
       <p className="cap login-links">

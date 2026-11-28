@@ -18,6 +18,7 @@ def register_all(app: FastAPI) -> None:
         devices,
         founding,
         history,
+        hsf_sso,
         market,
         marketing,
         ml_models,
@@ -31,6 +32,7 @@ def register_all(app: FastAPI) -> None:
 
     workspace.register(app)
     auth.register(app)
+    hsf_sso.register(app)
     data.register(app)
     account.register(app)
     devices.register(app)
