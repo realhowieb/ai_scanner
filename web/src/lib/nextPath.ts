@@ -9,3 +9,8 @@ export function withNext(path: string, raw: string | null | undefined): string {
   const next = safeNext(raw);
   return next === "/today" ? path : `${path}?next=${encodeURIComponent(next)}`;
 }
+
+/** "Sign in with HS Finest": the start route, carrying the destination along when it's a safe one. */
+export function hsfStartHref(raw: string | null | undefined): string {
+  return withNext("/api/auth/hsf/start", raw);
+}

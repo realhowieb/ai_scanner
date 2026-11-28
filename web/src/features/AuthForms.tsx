@@ -16,7 +16,7 @@ import { TURNSTILE_SITE_KEY, Turnstile } from "@/components/Turnstile";
 import { messageFrom, newRequestId } from "@/api/client";
 import { WAKING_UP, useSlow } from "@/components/ui";
 import { captureAttribution, track } from "@/lib/funnel";
-import { safeNext, withNext } from "@/lib/nextPath";
+import { hsfStartHref, safeNext, withNext } from "@/lib/nextPath";
 import { PLAN_NAME, parseInterval, parsePlan, readPlanIntent, savePlanIntent, upgradeHref } from "@/lib/planIntent";
 
 type Outcome = { ok: boolean; status: number; body: Record<string, unknown> | null; requestId: string | null };
@@ -88,7 +88,7 @@ export function signupFailureKind(status: number, message: string): string {
 
 /** `terms`: the Terms of Service are published, so the agreement links them. A `?plan=pro|premium`
  * from Pricing is kept (lib/planIntent) so the account lands on that plan's checkout. */
-export function SignupForm({ terms = false }: { terms?: boolean } = {}) {
+export function SignupForm({ terms = false, hsf = false }: { terms?: boolean; hsf?: boolean } = {}) {
   const fieldId = useId();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -158,6 +158,12 @@ export function SignupForm({ terms = false }: { terms?: boolean } = {}) {
         </button>
         {slow && <p className="cap" role="status">{WAKING_UP}</p>}
         <p className="cap">Next, you&apos;ll open Today. We&apos;ll email a link to confirm your address{plan ? ", then checkout opens" : ""}. You can change your display name in Account.</p>
+        {hsf && (
+          <>
+            <div className="auth-or" aria-hidden="true">or</div>
+            <a className="btn btn-block" href={hsfStartHref(nextParam)}>Sign up with HS Finest</a>
+          </>
+        )}
         <p className="cap login-links">Already have an account? <Link href={withNext("/login", nextParam)}>Sign in</Link></p>
       </AuthShell>
     </form>
