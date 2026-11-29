@@ -14,7 +14,7 @@ import { useAction } from "@/hooks/useAction";
 import { MUSIC_ORIGIN } from "@/lib/siteHosts";
 
 export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
-export const FIRSTKNOCK_URL = "https://firstknock.hsfinest.com/welcome/";
+export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
 const SIGNUP_URL = `${ACCOUNTS_ORIGIN}/login/?signup=1`;
 
 export const FAMILY_HEADLINE = "Practical tools for people who work for their money.";
@@ -41,9 +41,9 @@ export const FAMILY_APPS: { key: AppKey; name: string; who: string; pitch: strin
     points: ["Today's ranked stocks with market context", "Custom scans with RSI and MACD filters", "Watchlists, alerts and a trading journal"],
     href: "/stock-scanner", cta: "Learn more about Stock Scanner" },
   { key: "firstknock", name: "FirstKnock", who: "For door-to-door sales reps",
-    pitch: "Find new business customers in any area, scored for how winnable they are, and keep every prospect in your own pipeline.",
-    points: ["Live business leads by area and category", "A private pipeline for your prospects", "A marketplace that matches reps with companies"],
-    href: FIRSTKNOCK_URL, cta: "Learn more about FirstKnock" },
+    pitch: "Be the first to knock on new businesses: FirstKnock finds the ones opening, moving or building out, and ranks them for what you sell.",
+    points: ["Permits, liquor licenses, local news and the map", "Ranked for your trade, with a suggested opener", "Your own pipeline and a Monday email of new leads"],
+    href: "/firstknock", cta: "Learn more about FirstKnock" },
   { key: "tollguard", name: "TollGuard", who: "For drivers and small fleets", badge: "Early access",
     pitch: "Keeps toll violations, parking tickets and rental-car toll charges from turning into penalties, for one car or a whole fleet.",
     points: ["Files Bay Area FasTrak disputes automatically", "Tracks contest deadlines and writes the letters", "Shows penalties avoided and why a car keeps getting flagged"],
@@ -67,7 +67,7 @@ export function FamilyHeader() {
 export function FamilyFooter() {
   return (
     <footer className="pub-foot">
-      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <a href={FIRSTKNOCK_URL}>FirstKnock</a> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
+      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
       <p className="cap">Also from HS Finest: <a href={MUSIC_ORIGIN}>High Society&apos;s Finest music &amp; community</a></p>
       <p className="cap"><LegalLinks /></p>
       <p className="cap">Stock Scanner is a market-research tool, not financial advice. TollGuard is independent and not affiliated with any toll agency, city or rental company.</p>
@@ -135,6 +135,96 @@ export function FamilyHome() {
         <div className="row-actions">
           <a href={SIGNUP_URL} className="btn btn-primary">Create your account</a>
           <a href={`${ACCOUNTS_ORIGIN}/`} className="btn">Manage your account</a>
+        </div>
+      </section>
+    </Shell>
+  );
+}
+
+// ---- FirstKnock -------------------------------------------------------------------------------
+// The pitch, trades and plans follow FirstKnock's own site (realhowieb/sales-prospector:
+// web/src/components/Landing.tsx, lib/tradeData.ts, lib/planData.ts). Keep them in step.
+
+const FK_SIGNALS: [string, string][] = [
+  ["Build-outs and move-ins", "Commercial permits for tenant improvements and new occupancy, filed weeks before a company moves in. Palo Alto, San Jose and San Francisco."],
+  ["Liquor licenses", "Pending and brand-new licenses from the California ABC daily file: restaurants, bars, markets and hotels opening or changing owners."],
+  ["Openings, leases and moves", "Local news about businesses opening, signing leases and relocating in your cities."],
+  ["New on the map", "Offices, clinics, shops and gyms newly added to the map in your territory."],
+];
+const FK_TRADES: [string, string][] = [
+  ["security", "Security and low-voltage"], ["solar", "Solar and energy"], ["hvac", "HVAC and mechanical"],
+  ["cleaning", "Commercial cleaning"], ["it", "IT, telecom and internet"], ["pos", "POS and payments"],
+  ["insurance", "Business insurance"], ["furniture", "Office furniture and interiors"],
+];
+const FK_PRICES = { month: 29, year: 290 };
+const FK_FREE = { leads: 10, pipeline: 25 };
+const FK_SIGNUP = `${FIRSTKNOCK_ORIGIN}/login/?signup=1`;
+
+export function FirstKnockPage() {
+  return (
+    <Shell>
+      <section className="hero fam-hero stack-sm">
+        <div className="fam-card-top"><AppIcon app="firstknock" size={30} /></div>
+        <p className="eyebrow">FirstKnock · For reps who sell to new businesses</p>
+        <h1 className="hero-title">Be the first to knock on new businesses.</h1>
+        <p className="hero-text">FirstKnock finds businesses that are opening, moving or building out, from permits, liquor licenses, local news and the
+          map, and ranks them for what you sell. Sign in with your HS Finest account.</p>
+        <div className="row-actions">
+          <a href={FK_SIGNUP} className="btn btn-primary">Start free, no card</a>
+          <a href={`${FIRSTKNOCK_ORIGIN}/login/`} className="btn">Sign in to FirstKnock</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="fk-signals" className="stack-sm">
+        <h2 id="fk-signals" className="h2">Four signals, one list</h2>
+        <div className="fam-four">
+          {FK_SIGNALS.map(([t, d]) => <div key={t} className="card tile"><p className="strong">{t}</p><p className="body-sm">{d}</p></div>)}
+        </div>
+      </section>
+
+      <section aria-labelledby="fk-how" className="stack-sm">
+        <h2 id="fk-how" className="h2">How it works</h2>
+        <ol className="steps">
+          <li><b>Pick your territory and trade.</b> Leads are scored for what you sell.</li>
+          <li><b>Find leads,</b> with the address, job value, contractor and a suggested opener.</li>
+          <li><b>Save them to your pipeline</b> and get new ones by email every Monday.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="fk-trades" className="stack-sm">
+        <h2 id="fk-trades" className="h2">Built for reps who sell to new businesses</h2>
+        <ul className="fam-trades">
+          {FK_TRADES.map(([id, label]) => (
+            <li key={id}><a href={`${FIRSTKNOCK_ORIGIN}/for/${id}/`} className="card fam-trade">{label} <span aria-hidden="true">→</span></a></li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="fk-pricing" className="stack-sm">
+        <h2 id="fk-pricing" className="h2">Pricing</h2>
+        <div className="fam-plans">
+          <div className="card fam-plan">
+            <p className="strong">Free</p>
+            <p className="fam-price">$0</p>
+            <ul className="fam-points">
+              <li>Top {FK_FREE.leads} leads per search, every source</li>
+              <li>Save up to {FK_FREE.pipeline} leads</li>
+              <li>Ranked for your trade</li>
+            </ul>
+            <a href={FK_SIGNUP} className="btn">Start free</a>
+          </div>
+          <div className="card fam-plan featured">
+            <p className="strong">Pro</p>
+            <p className="fam-price">${FK_PRICES.month}<small>/month</small></p>
+            <p className="cap">or ${FK_PRICES.year}/year, two months free</p>
+            <ul className="fam-points">
+              <li>Every lead, not just the top {FK_FREE.leads}</li>
+              <li>Monday email of new leads</li>
+              <li>Phone and email lookup</li>
+              <li>Unlimited pipeline and CSV export</li>
+            </ul>
+            <a href={FK_SIGNUP} className="btn btn-primary">Start free, upgrade anytime</a>
+          </div>
         </div>
       </section>
     </Shell>

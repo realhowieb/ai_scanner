@@ -6,7 +6,7 @@
 - shows the HS Finest family home page at `/` (`app/hs-finest`, a rewrite in the proxy): Stock Scanner,
   FirstKnock and TollGuard, and the shared HS Finest account. Stock Scanner's landing page is
   `/stock-scanner` (app.hsfinest.com's `/` still shows it to signed-out visitors, canonical
-  `/stock-scanner`), and `/tollguard` has TollGuard's page and waitlist (`POST /v1/public/waitlist`,
+  `/stock-scanner`), `/firstknock` has FirstKnock's page (its buttons go to firstknock.hsfinest.com), and `/tollguard` has TollGuard's page and waitlist (`POST /v1/public/waitlist`,
   table `hsf_product_waitlist`);
 - serves the other public pages: `/pricing`, `/how-hsf-works`, `/demo`, `/weekly`, `/founders`,
   `/founding-100/*`, `/terms`, `/privacy`, `/share/*`, plus the public API calls and files they use;
