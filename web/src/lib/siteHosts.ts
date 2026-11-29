@@ -4,6 +4,10 @@
 // sign-in lives on one host. The old music site moved to music.hsfinest.com.
 
 export const APP_ORIGIN = "https://app.hsfinest.com";
+export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
+export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
+export const PAYDAY_ORIGIN = "https://payday.hsfinest.com";
+export const CREW_ORIGIN = "https://crew.hsfinest.com";
 export const MUSIC_ORIGIN = "https://music.hsfinest.com";
 export const MARKETING_HOSTS = ["www.hsfinest.com", "hsfinest.com"] as const;
 

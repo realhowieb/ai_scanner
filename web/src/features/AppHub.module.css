@@ -1,0 +1,350 @@
+.hub {
+  --hub-highlight: var(--warn-text);
+  min-height: 100vh;
+  font-size: 1rem;
+  background: var(--bg);
+}
+
+.wrap {
+  width: min(74rem, 100% - 3rem);
+  margin-inline: auto;
+}
+
+.header {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.header .wrap,
+.footer .wrap,
+.nav,
+.footer nav,
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.header .wrap,
+.footer .wrap {
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.header .wrap {
+  min-height: 4.75rem;
+}
+
+.brand {
+  gap: .65rem;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+
+.brand span {
+  padding: .35rem .42rem;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-sm);
+  background: var(--warn-deep);
+  color: var(--hub-highlight);
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  letter-spacing: normal;
+  line-height: 1;
+}
+
+.nav {
+  gap: clamp(.75rem, 3vw, 1.75rem);
+}
+
+.nav > a,
+.footer nav a {
+  color: var(--text-2);
+}
+
+.hub a:hover {
+  color: var(--hub-highlight);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.17fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+  padding-block: clamp(3rem, 7vw, 5.25rem);
+}
+
+.hero h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5.4vw, 5.1rem);
+  font-weight: 700;
+  letter-spacing: -.075em;
+  line-height: 1.05;
+}
+
+.hero h1 span {
+  color: var(--hub-highlight);
+}
+
+.hero p {
+  max-width: 28rem;
+  margin: 1.15rem 0 1.6rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.primaryButton,
+.outlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.primaryButton {
+  border-color: var(--hub-highlight);
+  padding-inline: 1.125rem;
+  background: var(--hub-highlight);
+  color: var(--on-accent);
+}
+
+.hub .primaryButton:hover {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--on-accent);
+}
+
+.hub .outlineButton:hover {
+  border-color: var(--gold);
+}
+
+.diagram {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 17rem;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: calc(2 * var(--radius-xl));
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--warn-deep), transparent 58%),
+    radial-gradient(var(--line-strong) 1px, transparent 1px) center / 1.125rem 1.125rem,
+    var(--bg-2);
+}
+
+.diagramGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  place-items: center;
+  width: min(74%, 20rem);
+  height: 72%;
+  min-height: 13.5rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, transparent 59%, var(--gold-line) 60%, transparent 61%);
+}
+
+.diagramGrid::before {
+  position: absolute;
+  inset: 25%;
+  z-index: -1;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-xl);
+  content: "";
+}
+
+.node {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.diagramMark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--gold);
+  border-radius: 1rem;
+  background: var(--warn-deep);
+  box-shadow: 0 0 2rem var(--gold-line);
+  color: var(--hub-highlight);
+  font: 600 1.35rem var(--font-mono);
+  letter-spacing: .05em;
+}
+
+.directory {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 1rem;
+}
+
+.directory h2,
+.account h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.card:focus-within {
+  border-color: var(--gold);
+}
+
+.cardTop,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+
+.cardTop {
+  justify-content: space-between;
+}
+
+.status {
+  color: var(--hub-highlight);
+  font-size: .875rem;
+}
+
+.category {
+  margin: 1.125rem 0 .3rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.card h3 {
+  margin: 0;
+  color: var(--text);
+  font: 600 1.45rem var(--font-display);
+  letter-spacing: -.045em;
+}
+
+.description {
+  margin: .6rem 0 1.15rem;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.actions {
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.details {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--text-2);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .9rem 1.5rem;
+  margin-block: 2.25rem 3rem;
+  padding: 1.5rem;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-xl);
+  background: var(--warn-deep);
+}
+
+.account p {
+  margin: .4rem 0 0;
+  color: var(--text-2);
+}
+
+.footer {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.footer nav {
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.footer nav a {
+  padding-block: .4rem;
+}
+
+@media (max-width: 68rem) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 45rem) {
+  .wrap {
+    width: calc(100% - 2rem);
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .diagram {
+    height: 15rem;
+    min-height: 0;
+  }
+
+  .diagramGrid {
+    min-height: 11.5rem;
+  }
+
+  .footer .wrap,
+  .account {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 31rem) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
