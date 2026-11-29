@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 
 /** The pages search engines may list (also the sitemap). */
-export const PUBLIC_PAGES = ["/", "/stock-scanner", "/firstknock", "/tollguard", "/pricing", "/how-hsf-works", "/demo", "/results", "/weekly", "/founding-100"] as const;
+export const PUBLIC_PAGES = ["/", "/stock-scanner", "/firstknock", "/payday", "/tollguard", "/pricing", "/how-hsf-works", "/demo", "/results", "/weekly", "/founding-100"] as const;
 export type PublicPage = (typeof PUBLIC_PAGES)[number];
 
 /** Signed-in areas and server routes that crawlers are asked to skip (robots.txt). */

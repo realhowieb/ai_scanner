@@ -1586,12 +1586,13 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 .fam-hero { padding: 24px 0 8px; }
 .fam .h2 { font-size: 22px; }
 .fam .h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0; color: var(--text); }
-.fam-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fam-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 .fam-card { gap: 16px; padding: 24px; }
 .fam-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fam-icon { width: 48px; height: 48px; border-radius: var(--radius-xl); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .fam-icon.scanner { background: rgba(61, 214, 140, .12); color: #5fe0a2; }
 .fam-icon.firstknock { background: rgba(245, 160, 90, .14); color: #f5a463; }
+.fam-icon.payday { background: rgba(245, 200, 76, .14); color: #f5c84c; }
 .fam-icon.tollguard { background: rgba(76, 194, 255, .14); color: var(--accent-2); }
 .fam-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--accent-soft);
   color: var(--accent-2); border: 1px solid var(--info-line); }
