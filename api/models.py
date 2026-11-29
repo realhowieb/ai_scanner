@@ -2338,6 +2338,13 @@ class ListSubscribe(BaseModel):
     website: Optional[str] = Field(default=None, max_length=200, description="Leave empty (a trap for bots)")
 
 
+class WaitlistJoin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    product: Literal["tollguard"] = Field(description="Which product's waitlist")
+    surface: Optional[str] = Field(default=None, max_length=40, description="Which page the form was on")
+    website: Optional[str] = Field(default=None, max_length=200, description="Leave empty (a trap for bots)")
+
+
 class ListSubscribeResult(BaseModel):
     ok: bool = True
     message: str

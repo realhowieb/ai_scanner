@@ -10,6 +10,8 @@ import { APP_ORIGIN, MUSIC_ORIGIN, isMarketingHost, marketingRoute } from "@/lib
 function marketing(req: NextRequest): NextResponse {
   const { pathname, search } = req.nextUrl;
   const route = marketingRoute(pathname);
+  // hsfinest.com's front page is the HS Finest family home page, not Stock Scanner's landing page.
+  if (pathname === "/") return NextResponse.rewrite(new URL(`/hs-finest${search}`, req.url));
   if (route === "serve") return NextResponse.next();
   if (route === "music") return NextResponse.redirect(new URL(pathname + search, MUSIC_ORIGIN), 301);
   return NextResponse.redirect(new URL(pathname + search, APP_ORIGIN), 307);

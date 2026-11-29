@@ -45,11 +45,26 @@ describe("marketing host (www.hsfinest.com)", () => {
     expect(hit("https://www.hsfinest.com/pricing", "www.hsfinest.com").headers.get("location")).toBeNull();
   });
 
+  it("shows the HS Finest family home page at hsfinest.com/, and Stock Scanner's landing at /stock-scanner", () => {
+    for (const host of ["www.hsfinest.com", "hsfinest.com"]) {
+      const home = hit(`https://${host}/?utm_source=x`, host);
+      expect(home.headers.get("x-middleware-rewrite")).toBe(`https://${host}/hs-finest?utm_source=x`);
+      expect(home.headers.get("location")).toBeNull();
+    }
+    for (const p of ["/stock-scanner", "/tollguard"]) {
+      expect(marketingRoute(p), p).toBe("serve");
+      const res = hit(`https://www.hsfinest.com${p}`, "www.hsfinest.com");
+      expect(res.headers.get("location"), p).toBeNull();
+      expect(res.headers.get("x-middleware-rewrite"), p).toBeNull();
+    }
+  });
+
   it("leaves the app host as it was", () => {
     // Public pages on the app host are never sent to sign-in, even if the proxy runs for them.
     expect(hit("https://app.hsfinest.com/pricing", "app.hsfinest.com").headers.get("location")).toBeNull();
     expect(hit("https://app.hsfinest.com/today", "app.hsfinest.com").headers.get("location")).toContain("/login?next=%2Ftoday");
     expect(hit("https://app.hsfinest.com/", "app.hsfinest.com").headers.get("location")).toBeNull();
+    expect(hit("https://app.hsfinest.com/", "app.hsfinest.com").headers.get("x-middleware-rewrite")).toBeNull(); // Scanner landing
   });
 
   it("matches every marketing-host path, by host", () => {
