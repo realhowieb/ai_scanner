@@ -6,7 +6,7 @@
 }
 
 .wrap {
-  width: min(74rem, 100% - 3rem);
+  width: min(78rem, 100% - 3rem);
   margin-inline: auto;
 }
 
@@ -146,35 +146,30 @@
 
 .diagramGrid {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  place-items: center;
   width: min(74%, 20rem);
-  height: 72%;
-  min-height: 13.5rem;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, transparent 59%, var(--gold-line) 60%, transparent 61%);
-}
-
-.diagramGrid::before {
-  position: absolute;
-  inset: 25%;
-  z-index: -1;
+  height: 70%;
+  min-height: 11.5rem;
   border: 1px solid var(--gold-line);
-  border-radius: var(--radius-xl);
-  content: "";
+  border-radius: 50%;
 }
 
 .node {
+  position: absolute;
+  translate: -50% -50%;
   display: grid;
   place-items: center;
-  width: 4.25rem;
+  width: 3.875rem;
   aspect-ratio: 1;
   border: 1px solid var(--line-strong);
   border-radius: 1rem;
   background: var(--card);
 }
+
+.node:nth-child(1) { top: 0; left: 50%; }
+.node:nth-child(2) { top: 33%; left: 4%; }
+.node:nth-child(3) { top: 33%; left: 96%; }
+.node:nth-child(4) { top: 90%; left: 22%; }
+.node:nth-child(5) { top: 90%; left: 78%; }
 
 .diagramMark {
   position: absolute;
@@ -209,7 +204,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1rem;
   padding: 0;
   margin: 1rem 0 0;
@@ -219,7 +214,7 @@
 .card {
   display: flex;
   flex-direction: column;
-  padding: 1.25rem;
+  padding: 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   background: var(--card);
@@ -313,7 +308,21 @@
   padding-block: .4rem;
 }
 
-@media (max-width: 68rem) {
+@media (min-width: 72.001rem) {
+  .actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+@media (max-width: 72rem) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 58rem) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -331,10 +340,6 @@
   .diagram {
     height: 15rem;
     min-height: 0;
-  }
-
-  .diagramGrid {
-    min-height: 11.5rem;
   }
 
   .footer .wrap,

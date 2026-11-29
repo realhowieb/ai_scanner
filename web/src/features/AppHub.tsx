@@ -1,10 +1,19 @@
 import { AppIcon } from "@/components/AppIcon";
 import Link from "@/components/Link";
-import { ACCOUNTS_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN } from "@/lib/siteHosts";
+import { ACCOUNTS_ORIGIN, APP_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN } from "@/lib/siteHosts";
 
 import styles from "./AppHub.module.css";
 
 const apps = [
+  {
+    id: "scanner",
+    name: "Stock Scanner",
+    category: "Market research",
+    description: "Find ranked stock setups, review the signals behind them, and follow your picks with watchlists and alerts.",
+    href: APP_ORIGIN,
+    action: "Open Stock Scanner",
+    details: "/stock-scanner",
+  },
   {
     id: "firstknock",
     name: "FirstKnock",
@@ -61,7 +70,7 @@ export function AppHub() {
         <section className={styles.hero} aria-labelledby="hub-title">
           <div className={styles.intro}>
             <h1 id="hub-title">Tools for the<br /> work you do<span>.</span></h1>
-            <p>Find your next lead, track what you’re owed, manage your sales team or stay ahead of toll and ticket deadlines.</p>
+            <p>Research stock setups, find sales leads, track commissions, manage your team and stay ahead of toll deadlines.</p>
             <a className={styles.primaryButton} href="#apps">Explore the apps</a>
           </div>
 
@@ -113,7 +122,6 @@ export function AppHub() {
         <div className={styles.wrap}>
           <Link className={styles.brand} href="/"><span aria-hidden="true">HSF</span> HS Finest</Link>
           <nav aria-label="Other HS Finest sites and legal information">
-            <Link href="/stock-scanner">Stock Scanner</Link>
             <a href={MUSIC_ORIGIN}>Music &amp; Shop</a>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
