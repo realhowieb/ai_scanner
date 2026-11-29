@@ -21088,6 +21088,54 @@
     "title": "ValidationErrorResponse",
     "type": "object"
    },
+   "WaitlistJoin": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "minLength": 3,
+      "title": "Email",
+      "type": "string"
+     },
+     "product": {
+      "const": "tollguard",
+      "description": "Which product's waitlist",
+      "title": "Product",
+      "type": "string"
+     },
+     "surface": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which page the form was on",
+      "title": "Surface"
+     },
+     "website": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Leave empty (a trap for bots)",
+      "title": "Website"
+     }
+    },
+    "required": [
+     "email",
+     "product"
+    ],
+    "title": "WaitlistJoin",
+    "type": "object"
+   },
    "WallBody": {
     "properties": {
      "name": {
@@ -33539,6 +33587,44 @@
      }
     },
     "summary": "Every HSF daily top pick and how it did vs the S&P 500 (public)"
+   }
+  },
+  "/v1/public/waitlist": {
+   "post": {
+    "description": "Joins the waitlist for a product that isn't available yet (hsfinest.com/tollguard). Sends no\nemail. Answers the same way whether or not the address was already on it.",
+    "operationId": "waitlist_v1_public_waitlist_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WaitlistJoin"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListSubscribeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Not an email address"
+     },
+     "429": {
+      "description": "Too many sign-ups from this address"
+     },
+     "503": {
+      "description": "Couldn't save"
+     }
+    },
+    "summary": "Join a product's waitlist"
    }
   },
   "/v1/public/webull-link/{ticker}": {

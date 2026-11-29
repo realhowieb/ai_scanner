@@ -3,7 +3,12 @@
 `www.hsfinest.com` (and `hsfinest.com`) point at the same Render service as the app
 (`hsf-web-v1`). On those hosts the web app (`web/src/proxy.ts`, `web/src/lib/siteHosts.ts`):
 
-- serves the public pages: `/`, `/pricing`, `/how-hsf-works`, `/demo`, `/weekly`, `/founders`,
+- shows the HS Finest family home page at `/` (`app/hs-finest`, a rewrite in the proxy): Stock Scanner,
+  FirstKnock and TollGuard, and the shared HS Finest account. Stock Scanner's landing page is
+  `/stock-scanner` (app.hsfinest.com's `/` still shows it to signed-out visitors, canonical
+  `/stock-scanner`), and `/tollguard` has TollGuard's page and waitlist (`POST /v1/public/waitlist`,
+  table `hsf_product_waitlist`);
+- serves the other public pages: `/pricing`, `/how-hsf-works`, `/demo`, `/weekly`, `/founders`,
   `/founding-100/*`, `/terms`, `/privacy`, `/share/*`, plus the public API calls and files they use;
 - sends every other path (sign in, sign up, the app) to `https://app.hsfinest.com` with the same
   path and query (307), so sessions live on one host;

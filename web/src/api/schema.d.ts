@@ -3164,6 +3164,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join a product's waitlist
+         * @description Joins the waitlist for a product that isn't available yet (hsfinest.com/tollguard). Sends no
+         *     email. Answers the same way whether or not the address was already on it.
+         */
+        post: operations["waitlist_v1_public_waitlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/webull-link/{ticker}": {
         parameters: {
             query?: never;
@@ -12004,6 +12025,27 @@ export interface components {
             };
             /** Request Id */
             request_id?: string | null;
+        };
+        /** WaitlistJoin */
+        WaitlistJoin: {
+            /** Email */
+            email: string;
+            /**
+             * Product
+             * @description Which product's waitlist
+             * @constant
+             */
+            product: "tollguard";
+            /**
+             * Surface
+             * @description Which page the form was on
+             */
+            surface?: string | null;
+            /**
+             * Website
+             * @description Leave empty (a trap for bots)
+             */
+            website?: string | null;
         };
         /** WallBody */
         WallBody: {
@@ -21441,6 +21483,51 @@ export interface operations {
                 content?: never;
             };
             /** @description Results unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    waitlist_v1_public_waitlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistJoin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSubscribeResult"];
+                };
+            };
+            /** @description Not an email address */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many sign-ups from this address */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Couldn't save */
             503: {
                 headers: {
                     [name: string]: unknown;
