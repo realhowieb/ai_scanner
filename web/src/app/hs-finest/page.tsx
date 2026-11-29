@@ -7,7 +7,7 @@ import { organizationSchema, webSiteSchema } from "@/lib/schema";
 
 // The hsfinest.com home page. The proxy serves it at "/" on www.hsfinest.com and hsfinest.com
 // (app.hsfinest.com's "/" stays Stock Scanner's landing page), so its canonical URL is "/".
-export const metadata: Metadata = publicMetadata("/", "HS Finest: Stock Scanner, FirstKnock and TollGuard", FAMILY_SUB);
+export const metadata: Metadata = publicMetadata("/", "HS Finest: Stock Scanner, FirstKnock, Payday and TollGuard", FAMILY_SUB);
 
 export default function FamilyHomePage() {
   return (
