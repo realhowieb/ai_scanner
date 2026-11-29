@@ -51,7 +51,7 @@ describe("marketing host (www.hsfinest.com)", () => {
       expect(home.headers.get("x-middleware-rewrite")).toBe(`https://${host}/hs-finest?utm_source=x`);
       expect(home.headers.get("location")).toBeNull();
     }
-    for (const p of ["/stock-scanner", "/tollguard"]) {
+    for (const p of ["/stock-scanner", "/firstknock", "/tollguard"]) {
       expect(marketingRoute(p), p).toBe("serve");
       const res = hit(`https://www.hsfinest.com${p}`, "www.hsfinest.com");
       expect(res.headers.get("location"), p).toBeNull();
