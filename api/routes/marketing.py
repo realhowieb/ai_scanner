@@ -15,9 +15,29 @@ from api.scans import json_safe
 _TAG = "admin (admins only)"
 _EXTRA = {"x-internal": True}
 CHECK_INBOX = "Check your inbox: we sent a link to confirm your email."
+WAITLIST_JOINED = {"tollguard": "You're on the list. We'll email you when TollGuard is available."}
 
 
 def register(app: FastAPI) -> None:
+    @app.post("/v1/public/waitlist", response_model=models.ListSubscribeResult,
+              responses={422: {"description": "Not an email address"}, 429: {"description": "Too many sign-ups from this address"},
+                         503: {"description": "Couldn't save"}}, summary="Join a product's waitlist")
+    def waitlist(body: models.WaitlistJoin, _l: None = Depends(ratelimit.limit("list_signup"))) -> Dict[str, Any]:
+        """Joins the waitlist for a product that isn't available yet (hsfinest.com/tollguard). Sends no
+        email. Answers the same way whether or not the address was already on it."""
+        from db.marketing_list import normalize_email
+        from db.waitlist import join
+
+        email = normalize_email(body.email)
+        if not email:
+            raise HTTPException(422, "That doesn't look like an email address.")
+        done = {"ok": True, "message": WAITLIST_JOINED[body.product]}
+        if body.website:  # bots fill every field; people never see this one
+            return done
+        if join(email, body.product, body.surface or "web") is None:
+            raise HTTPException(503, "Couldn't save that right now. Please try again in a minute.")
+        return done
+
     @app.get("/v1/public/list", response_model=models.ListConfig, summary="Whether the email list form is open")
     def list_config() -> Dict[str, Any]:
         from services.marketing_list import enabled
