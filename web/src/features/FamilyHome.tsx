@@ -1,8 +1,8 @@
 "use client";
 
 // hsfinest.com: the front door for the HS Finest family of apps (Stock Scanner, FirstKnock,
-// TollGuard) and the shared HS Finest account. Stock Scanner's own landing page is at
-// /stock-scanner; TollGuard's (with its waitlist) at /tollguard.
+// Payday, TollGuard) and the shared HS Finest account. Stock Scanner's own landing page is at
+// /stock-scanner; Payday's at /payday; TollGuard's (with its waitlist) at /tollguard.
 import Link from "@/components/Link";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -15,17 +15,19 @@ import { MUSIC_ORIGIN } from "@/lib/siteHosts";
 
 export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
 export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
+export const PAYDAY_ORIGIN = "https://payday.hsfinest.com";
 const SIGNUP_URL = `${ACCOUNTS_ORIGIN}/login/?signup=1`;
 
 export const FAMILY_HEADLINE = "Practical tools for people who work for their money.";
-export const FAMILY_SUB = "Three apps, one account. Find the trade, work the territory, and stop tolls and tickets from turning into penalties.";
+export const FAMILY_SUB = "Four apps, one account. Find the trade, work the territory, track every commission, and stop tolls and tickets from turning into penalties.";
 
-type AppKey = "scanner" | "firstknock" | "tollguard";
+type AppKey = "scanner" | "firstknock" | "payday" | "tollguard";
 
 export function AppIcon({ app, size = 26 }: { app: AppKey; size?: number }) {
   const path = {
     scanner: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
     firstknock: <><path d="M3 21h18" /><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17" /><path d="M14 12h.01" /></>,
+    payday: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
     tollguard: <><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M9 12l2 2 4-4" /></>,
   }[app];
   return (
@@ -44,6 +46,10 @@ export const FAMILY_APPS: { key: AppKey; name: string; who: string; pitch: strin
     pitch: "Be the first to knock on new businesses: FirstKnock finds the ones opening, moving or building out, and ranks them for what you sell.",
     points: ["Permits, liquor licenses, local news and the map", "Ranked for your trade, with a suggested opener", "Your own pipeline and a Monday email of new leads"],
     href: "/firstknock", cta: "Learn more about FirstKnock" },
+  { key: "payday", name: "Payday", who: "For door-to-door sales reps", badge: "New",
+    pitch: "Know exactly what you've earned and what you're still owed: Payday tracks every commission from close to check.",
+    points: ["Every sale, payout and clawback in one place", "A monthly goal with how many closes get you there", "How much of each check to set aside for taxes"],
+    href: "/payday", cta: "Learn more about Payday" },
   { key: "tollguard", name: "TollGuard", who: "For drivers and small fleets", badge: "Early access",
     pitch: "Keeps toll violations, parking tickets and rental-car toll charges from turning into penalties, for one car or a whole fleet.",
     points: ["Files Bay Area FasTrak disputes automatically", "Tracks contest deadlines and writes the letters", "Shows penalties avoided and why a car keeps getting flagged"],
@@ -67,7 +73,7 @@ export function FamilyHeader() {
 export function FamilyFooter() {
   return (
     <footer className="pub-foot">
-      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
+      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/payday">Payday</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
       <p className="cap">Also from HS Finest: <a href={MUSIC_ORIGIN}>High Society&apos;s Finest music &amp; community</a></p>
       <p className="cap"><LegalLinks /></p>
       <p className="cap">Stock Scanner is a market-research tool, not financial advice. TollGuard is independent and not affiliated with any toll agency, city or rental company.</p>
@@ -129,7 +135,7 @@ export function FamilyHome() {
       <section className="card fam-account" aria-labelledby="acct-h">
         <div className="stack-xs">
           <h2 id="acct-h" className="h2">One HS Finest account for every app</h2>
-          <p className="body-sm">Sign in once with HS Finest and use Stock Scanner, FirstKnock and TollGuard. See your apps, change your password and
+          <p className="body-sm">Sign in once with HS Finest and use Stock Scanner, FirstKnock, Payday and TollGuard. See your apps, change your password and
             disconnect apps in one place.</p>
         </div>
         <div className="row-actions">
@@ -226,6 +232,57 @@ export function FirstKnockPage() {
             <a href={FK_SIGNUP} className="btn btn-primary">Start free, upgrade anytime</a>
           </div>
         </div>
+      </section>
+    </Shell>
+  );
+}
+
+// ---- Payday ------------------------------------------------------------------------------------
+// Follows Payday's own site (realhowieb/sales-prospector: payday/src/app/welcome/page.tsx). Keep them in step.
+
+const PAYDAY_FEATURES: [string, string][] = [
+  ["Every sale in one place", "Log a close in seconds: customer, what you sold, your commission and when it should pay."],
+  ["Know what you're owed", "See every payout still coming and which ones are late, so nothing slips through."],
+  ["Hit your number", "Set a monthly goal and Payday tells you how many more closes get you there, at your own average."],
+  ["No surprise tax bill", "Paid as a 1099? Payday shows how much of each check to put aside."],
+  ["Clawbacks counted", "Cancellations and chargebacks come off your totals, so your numbers stay real."],
+  ["Works with FirstKnock", "Mark a lead Won in FirstKnock and it's waiting in Payday to log."],
+];
+const PAYDAY_SIGNUP = `${ACCOUNTS_ORIGIN}/login/?signup=1&app=payday&next=${encodeURIComponent(`${PAYDAY_ORIGIN}/`)}`;
+
+export function PaydayPage() {
+  return (
+    <Shell>
+      <section className="hero fam-hero stack-sm">
+        <div className="fam-card-top">
+          <AppIcon app="payday" size={30} />
+          <span className="fam-badge">New</span>
+        </div>
+        <p className="eyebrow">Payday · For door-to-door sales reps</p>
+        <h1 className="hero-title">Know exactly what you&apos;ve earned, and what you&apos;re still owed.</h1>
+        <p className="hero-text">Payday tracks every commission from close to check, keeps you on pace for your monthly goal, and tells you what to
+          save for taxes. Sign in with your HS Finest account.</p>
+        <div className="row-actions">
+          <a href={PAYDAY_SIGNUP} className="btn btn-primary">Start free</a>
+          <a href={`${PAYDAY_ORIGIN}/`} className="btn">Open Payday</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="pd-what" className="stack-sm">
+        <h2 id="pd-what" className="h2">What Payday does</h2>
+        <div className="feature-grid">
+          {PAYDAY_FEATURES.map(([t, d]) => <div key={t} className="card tile"><p className="strong">{t}</p><p className="body-sm">{d}</p></div>)}
+        </div>
+      </section>
+
+      <section aria-labelledby="pd-how" className="stack-sm">
+        <h2 id="pd-how" className="h2">How it works</h2>
+        <ol className="steps">
+          <li><b>Log each sale</b> with your commission and when it should pay, or pick it up from a lead you marked Won in FirstKnock.</li>
+          <li><b>Mark payouts as they land,</b> and flag clawbacks and cancellations.</li>
+          <li><b>Watch your month:</b> earned so far, what you&apos;re on pace for, what&apos;s still owed and what to keep for taxes.</li>
+        </ol>
+        <p className="cap">Payday is a record-keeping tool, not tax advice. Ask your tax preparer what to set aside.</p>
       </section>
     </Shell>
   );
