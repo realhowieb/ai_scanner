@@ -16,6 +16,7 @@ import { ErrorLine, ErrorState, Skeleton } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { captureAttribution } from "@/lib/funnel";
+import { HsfMark } from "@/components/HsfMark";
 
 export const LIST_PITCH = "Once a week: the setups HSF's scanner ranked most and the biggest earnings coming up. Free, no account needed, unsubscribe any time.";
 
@@ -75,7 +76,7 @@ export function ListConfirmView() {
   const invalid = !valid || state.error?.status === 400;
   return (
     <div className="card narrow login">
-      <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home">HSFinest<span>.com</span></Link>
+      <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home"><HsfMark size={30} />HSFinest<span>.com</span></Link>
       <h1 className="h1">Weekly setups email</h1>
       {invalid ? (
         <p className="form-error" role="alert">This link isn&apos;t valid. Sign up again from the HSF home page.</p>

@@ -13,13 +13,14 @@ import { useAction } from "@/hooks/useAction";
 import {
   ACCOUNTS_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN,
 } from "@/lib/siteHosts";
+import { HsfMark } from "@/components/HsfMark";
 
 const SIGNUP_URL = `${ACCOUNTS_ORIGIN}/login/?signup=1`;
 
 export function FamilyHeader() {
   return (
     <header className="pub-head">
-      <Link href="/" className="brand fam-brand"><span className="fam-mark" aria-hidden="true">HSF</span>HS Finest</Link>
+      <Link href="/" className="brand fam-brand"><HsfMark size={32} />HS Finest</Link>
       <nav aria-label="Site" className="pub-nav">
         <Link href="/#apps">Apps</Link>
         <a href={MUSIC_ORIGIN}>Music &amp; Shop</a>
