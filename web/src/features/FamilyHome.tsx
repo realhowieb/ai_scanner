@@ -1,61 +1,21 @@
 "use client";
 
-// hsfinest.com: the front door for the HS Finest family of apps (Stock Scanner, FirstKnock,
-// Payday, TollGuard) and the shared HS Finest account. Stock Scanner's own landing page is at
-// /stock-scanner; Payday's at /payday; TollGuard's (with its waitlist) at /tollguard.
+// Public product pages and their shared navigation.
 import Link from "@/components/Link";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import { publicApi, unwrap } from "@/api/client";
+import { AppIcon } from "@/components/AppIcon";
 import { ErrorLine } from "@/components/ui";
 import { LegalLinks } from "@/components/LegalLinks";
 import { useAction } from "@/hooks/useAction";
-import { MUSIC_ORIGIN } from "@/lib/siteHosts";
+import {
+  ACCOUNTS_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN,
+} from "@/lib/siteHosts";
 import { HsfMark } from "@/components/HsfMark";
 
-export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
-export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
-export const PAYDAY_ORIGIN = "https://payday.hsfinest.com";
 const SIGNUP_URL = `${ACCOUNTS_ORIGIN}/login/?signup=1`;
-
-export const FAMILY_HEADLINE = "Practical tools for people who work for their money.";
-export const FAMILY_SUB = "Four apps, one account. Find the trade, work the territory, track every commission, and stop tolls and tickets from turning into penalties.";
-
-type AppKey = "scanner" | "firstknock" | "payday" | "tollguard";
-
-export function AppIcon({ app, size = 26 }: { app: AppKey; size?: number }) {
-  const path = {
-    scanner: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
-    firstknock: <><path d="M3 21h18" /><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17" /><path d="M14 12h.01" /></>,
-    payday: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
-    tollguard: <><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M9 12l2 2 4-4" /></>,
-  }[app];
-  return (
-    <span className={`fam-icon ${app}`} aria-hidden="true">
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{path}</svg>
-    </span>
-  );
-}
-
-export const FAMILY_APPS: { key: AppKey; name: string; who: string; pitch: string; points: string[]; href: string; cta: string; badge?: string }[] = [
-  { key: "scanner", name: "Stock Scanner", who: "For traders",
-    pitch: "Daily ranked market scans plus custom scans with your own filters, so you spend your time researching candidates instead of hunting for them.",
-    points: ["Today's ranked stocks with market context", "Custom scans with RSI and MACD filters", "Watchlists, alerts and a trading journal"],
-    href: "/stock-scanner", cta: "Learn more about Stock Scanner" },
-  { key: "firstknock", name: "FirstKnock", who: "For door-to-door sales reps",
-    pitch: "Be the first to knock on new businesses: FirstKnock finds the ones opening, moving or building out, and ranks them for what you sell.",
-    points: ["Permits, liquor licenses, local news and the map", "Ranked for your trade, with a suggested opener", "Your own pipeline and a Monday email of new leads"],
-    href: "/firstknock", cta: "Learn more about FirstKnock" },
-  { key: "payday", name: "Payday", who: "For door-to-door sales reps", badge: "New",
-    pitch: "Know exactly what you've earned and what you're still owed: Payday tracks every commission from close to check.",
-    points: ["Every sale, payout and clawback in one place", "A monthly goal with how many closes get you there", "How much of each check to set aside for taxes"],
-    href: "/payday", cta: "Learn more about Payday" },
-  { key: "tollguard", name: "TollGuard", who: "For drivers and small fleets", badge: "Early access",
-    pitch: "Keeps toll violations, parking tickets and rental-car toll charges from turning into penalties, for one car or a whole fleet.",
-    points: ["Files Bay Area FasTrak disputes automatically", "Tracks contest deadlines and writes the letters", "Shows penalties avoided and why a car keeps getting flagged"],
-    href: "/tollguard", cta: "Learn more about TollGuard" },
-];
 
 export function FamilyHeader() {
   return (
@@ -74,7 +34,7 @@ export function FamilyHeader() {
 export function FamilyFooter() {
   return (
     <footer className="pub-foot">
-      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/payday">Payday</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
+      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/payday">Payday</Link> · <Link href="/crew">Crew</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
       <p className="cap">Also from HS Finest: <a href={MUSIC_ORIGIN}>High Society&apos;s Finest music &amp; community</a></p>
       <p className="cap"><LegalLinks /></p>
       <p className="cap">Stock Scanner is a market-research tool, not financial advice. TollGuard is independent and not affiliated with any toll agency, city or rental company.</p>
@@ -89,62 +49,6 @@ function Shell({ children }: { children: ReactNode }) {
       <main id="main" className="pub-main stack">{children}</main>
       <FamilyFooter />
     </div>
-  );
-}
-
-export function FamilyHome() {
-  return (
-    <Shell>
-      <section className="hero fam-hero stack-sm">
-        <p className="eyebrow">The HS Finest family of apps</p>
-        <h1 className="hero-title">{FAMILY_HEADLINE}</h1>
-        <p className="hero-text">{FAMILY_SUB}</p>
-        <div className="row-actions">
-          <a href="#apps" className="btn btn-primary">Explore the apps</a>
-          <a href={SIGNUP_URL} className="btn">Create your HS Finest account</a>
-        </div>
-      </section>
-
-      <section id="apps" aria-labelledby="apps-h" className="stack-sm">
-        <div className="card-head">
-          <h2 id="apps-h" className="h2">Our apps</h2>
-          <p className="body-sm">Each one has its own page with features and how to get started.</p>
-        </div>
-        <ul className="fam-grid">
-          {FAMILY_APPS.map((a) => (
-            <li key={a.key} className={`card fam-card ${a.key}`}>
-              <div className="fam-card-top">
-                <AppIcon app={a.key} />
-                {a.badge && <span className="fam-badge">{a.badge}</span>}
-              </div>
-              <div className="stack-xs">
-                <p className="fam-who">{a.who}</p>
-                <h3 className="h3">{a.name}</h3>
-                <p className="body-sm">{a.pitch}</p>
-              </div>
-              <ul className="fam-points">
-                {a.points.map((p) => <li key={p}>{p}</li>)}
-              </ul>
-              {a.href.startsWith("/")
-                ? <Link href={a.href} className="fam-more">{a.cta} <span aria-hidden="true">→</span></Link>
-                : <a href={a.href} className="fam-more">{a.cta} <span aria-hidden="true">→</span></a>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card fam-account" aria-labelledby="acct-h">
-        <div className="stack-xs">
-          <h2 id="acct-h" className="h2">One HS Finest account for every app</h2>
-          <p className="body-sm">Sign in once with HS Finest and use Stock Scanner, FirstKnock, Payday and TollGuard. See your apps, change your password and
-            disconnect apps in one place.</p>
-        </div>
-        <div className="row-actions">
-          <a href={SIGNUP_URL} className="btn btn-primary">Create your account</a>
-          <a href={`${ACCOUNTS_ORIGIN}/`} className="btn">Manage your account</a>
-        </div>
-      </section>
-    </Shell>
   );
 }
 
@@ -284,6 +188,57 @@ export function PaydayPage() {
           <li><b>Watch your month:</b> earned so far, what you&apos;re on pace for, what&apos;s still owed and what to keep for taxes.</li>
         </ol>
         <p className="cap">Payday is a record-keeping tool, not tax advice. Ask your tax preparer what to set aside.</p>
+      </section>
+    </Shell>
+  );
+}
+
+// ---- Crew --------------------------------------------------------------------------------------
+// Follows Crew's own site (realhowieb/sales-prospector: crew/src/app/welcome/page.tsx). Keep them in step.
+
+const CREW_FEATURES: [string, string][] = [
+  ["A live leaderboard", "Closes, leads worked and leads added for every rep, today, this week or this month."],
+  ["Built from real work", "Numbers come straight from FirstKnock and Payday, so nobody types in their stats twice."],
+  ["Contests that run themselves", "Pick a goal, dates and a prize. Standings update as reps log their work."],
+  ["Territories", "Assign each rep an area so two people don't knock the same street."],
+  ["Pay stays private", "Managers see commission totals. Reps see ranks and closes, not each other's pay."],
+  ["Invite with one link", "Send your crew a join link. They sign in with their HS Finest account and they're on the board."],
+];
+const CREW_SIGNUP = `${ACCOUNTS_ORIGIN}/login/?signup=1&app=crew&next=${encodeURIComponent(`${CREW_ORIGIN}/`)}`;
+
+export function CrewPage() {
+  return (
+    <Shell>
+      <section className="hero fam-hero stack-sm">
+        <div className="fam-card-top">
+          <AppIcon app="crew" size={30} />
+          <span className="fam-badge">New</span>
+        </div>
+        <p className="eyebrow">Crew · For door-to-door sales managers</p>
+        <h1 className="hero-title">See who&apos;s knocking, who&apos;s closing, and who needs a hand.</h1>
+        <p className="hero-text">Crew puts your whole team on one leaderboard, runs contests for you and keeps territories straight, using the work
+          your reps already log in FirstKnock and Payday. Sign in with your HS Finest account.</p>
+        <div className="row-actions">
+          <a href={CREW_SIGNUP} className="btn btn-primary">Start your team free</a>
+          <a href={`${CREW_ORIGIN}/`} className="btn">Open Crew</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="cw-what" className="stack-sm">
+        <h2 id="cw-what" className="h2">What Crew does</h2>
+        <div className="feature-grid">
+          {CREW_FEATURES.map(([t, d]) => <div key={t} className="card tile"><p className="strong">{t}</p><p className="body-sm">{d}</p></div>)}
+        </div>
+      </section>
+
+      <section aria-labelledby="cw-how" className="stack-sm">
+        <h2 id="cw-how" className="h2">How it works</h2>
+        <ol className="steps">
+          <li><b>Start a team</b> and send your reps the join link.</li>
+          <li><b>Reps keep working as usual</b> in FirstKnock and Payday; their leads, contacts and closes show up on the board.</li>
+          <li><b>Run a contest</b> when the team needs a push, and assign territories so nobody doubles up.</li>
+        </ol>
+        <p className="cap">Joining a team shares a rep&apos;s activity counts with their teammates and commission totals with their manager only.</p>
       </section>
     </Shell>
   );
