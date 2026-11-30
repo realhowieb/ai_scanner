@@ -19,6 +19,7 @@ import { FOUNDER_HREF, FoundingNudge, usePublicFounding } from "@/features/Found
 import { useSession } from "@/session/SessionProvider";
 import { PlanIntentBanner } from "@/features/PlanIntent";
 import { HsfMark } from "@/components/HsfMark";
+import { AppsMenu } from "@/components/AppsMenu";
 
 /** Desktop sidebar groups (every section, always visible). `tab`: in the phone tab bar
  * (the rest sit under the tab bar's More). */
@@ -153,6 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <StockSearch compact />
           <MarketStatus />
           {me && <span className={`plan-badge plan-${me.plan}`} aria-hidden="true">{me.plan_label}</span>}
+          <AppsMenu />
           <div className="account">
             <DropdownMenu.Root open={menu} onOpenChange={setMenu} modal={false}>
               <DropdownMenu.Trigger className="btn account-btn" aria-label={me ? `${me.plan_label} · Account` : undefined}>
