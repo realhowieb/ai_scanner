@@ -63,7 +63,10 @@ button, input, select { font: inherit; color: inherit; }
 /* shell: desktop = left sidebar + slim header; tablet = icon rail; phone = slim header + bottom tab bar */
 .shell { min-height: 100vh; display: flex; }
 .frame { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
-.brand { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--text); margin: 0; letter-spacing: -0.01em; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--text); margin: 0; letter-spacing: -0.01em;
+  display: inline-flex; align-items: center; }
+.brand .hsf-mark { flex: none; display: block; margin-right: 8px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)); }
+.fam-brand .hsf-mark { margin-right: 0; }
 .brand span { color: var(--accent); }
 .brand-lg { font-size: 24px; }
 .sidebar { position: sticky; top: 0; height: 100vh; flex: 0 0 var(--sidebar-w); width: var(--sidebar-w); display: flex; flex-direction: column; gap: var(--sp-4);

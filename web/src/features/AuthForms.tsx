@@ -18,6 +18,7 @@ import { WAKING_UP, useSlow } from "@/components/ui";
 import { captureAttribution, track } from "@/lib/funnel";
 import { hsfStartHref, safeNext, withNext } from "@/lib/nextPath";
 import { PLAN_NAME, parseInterval, parsePlan, readPlanIntent, savePlanIntent, upgradeHref } from "@/lib/planIntent";
+import { HsfMark } from "@/components/HsfMark";
 
 type Outcome = { ok: boolean; status: number; body: Record<string, unknown> | null; requestId: string | null };
 
@@ -42,7 +43,7 @@ export function AuthShell({ title, subtitle, mark, children }: { title: string; 
   return (
     <div className="card narrow login">
       <div className="auth-head">
-        <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home">HSFinest<span>.com</span></Link>
+        <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home"><HsfMark size={30} />HSFinest<span>.com</span></Link>
         <Link href="/" className="auth-home">&larr; Back to home</Link>
       </div>
       <div className="auth-title">

@@ -12,6 +12,7 @@ import { ErrorLine } from "@/components/ui";
 import { LegalLinks } from "@/components/LegalLinks";
 import { useAction } from "@/hooks/useAction";
 import { MUSIC_ORIGIN } from "@/lib/siteHosts";
+import { HsfMark } from "@/components/HsfMark";
 
 export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
 export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
@@ -59,7 +60,7 @@ export const FAMILY_APPS: { key: AppKey; name: string; who: string; pitch: strin
 export function FamilyHeader() {
   return (
     <header className="pub-head">
-      <Link href="/" className="brand fam-brand"><span className="fam-mark" aria-hidden="true">HSF</span>HS Finest</Link>
+      <Link href="/" className="brand fam-brand"><HsfMark size={32} />HS Finest</Link>
       <nav aria-label="Site" className="pub-nav">
         <Link href="/#apps">Apps</Link>
         <a href={MUSIC_ORIGIN}>Music &amp; Shop</a>
