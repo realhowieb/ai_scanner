@@ -35,8 +35,10 @@ def register(app: FastAPI) -> None:
               responses={401: {"description": "Wrong email or password"}, 429: {"description": "Rate limited"},
                          503: {"description": "Database unavailable"}})
     def login(body: LoginBody, request: Request, _limited: None = Depends(ratelimit.limit("login"))) -> Dict[str, Any]:
+        from api.hsf_sso import refuse_passwords
         from db.users import is_login_rate_limited, record_login_attempt
 
+        refuse_passwords()
         settings = _settings(request)
         email = body.email.strip().lower()
         if is_login_rate_limited(email):
