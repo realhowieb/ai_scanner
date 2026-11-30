@@ -12,6 +12,7 @@ import type { Schemas } from "@/api/client";
 import { ErrorLine, ErrorState, Skeleton } from "@/components/ui";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
+import { HsfMark } from "@/components/HsfMark";
 
 type Kind = "digest" | "evening" | "alerts" | "weekly" | "tips" | "earnings";
 const LABELS: Record<Kind, string> = {
@@ -38,7 +39,7 @@ export function UnsubscribeView() {
   const invalid = !valid || state.error?.status === 400;
   return (
     <div className="card narrow login">
-      <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home">HSFinest<span>.com</span></Link>
+      <Link href="/" className="brand brand-lg" aria-label="HSFinest.com home"><HsfMark size={30} />HSFinest<span>.com</span></Link>
       <h1 className="h1">Email preferences</h1>
       {invalid ? (
         <p className="form-error" role="alert">This unsubscribe link isn&apos;t valid. Sign in and open Account to change your emails.</p>

@@ -22,6 +22,7 @@ import { captureAttribution, track } from "@/lib/funnel";
 import { MUSIC_ORIGIN } from "@/lib/siteHosts";
 import { useSignedIn } from "@/lib/signedIn";
 import { LegalLinks } from "@/components/LegalLinks";
+import { HsfMark } from "@/components/HsfMark";
 
 type Plans = Schemas["Plans"];
 
@@ -84,7 +85,7 @@ export function PublicHeader() {
   const signedIn = useSignedIn();
   return (
     <header className="pub-head">
-      <Link href="/" className="brand">HSFinest<span>.com</span></Link>
+      <Link href="/" className="brand"><HsfMark size={26} />HSFinest<span>.com</span></Link>
       <nav aria-label="Site" className="pub-nav">
         <Link href="/how-hsf-works">How it works</Link>
         <Link href="/demo">Demo</Link>
