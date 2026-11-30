@@ -1613,3 +1613,18 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 .fam-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 960px) { .fam-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .fam-four { grid-template-columns: 1fr; } }
+
+/* HS Finest apps menu (components/AppsMenu.tsx; the list is lib/hsfApps.ts) */
+.apps-btn { gap: 6px; padding: 0 12px; min-height: 38px; flex: 0 0 auto; }
+.apps-menu { width: min(340px, calc(100vw - 16px)); }
+.apps-head { padding: 4px 8px 10px; color: var(--muted); }
+.apps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.apps-item { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 10px 4px; border-radius: var(--radius-lg);
+  color: var(--text); text-decoration: none; outline: none; }
+.apps-item:hover, .apps-item[data-highlighted] { background: var(--raise); color: var(--text); }
+.apps-item.here { background: var(--accent-soft); }
+.apps-icon { width: 42px; height: 42px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.apps-item b { font-size: 13px; line-height: 1.2; font-weight: 600; }
+.apps-item small { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.apps-account { margin-top: 6px; border-top: 1px solid var(--line-soft); border-radius: 0 0 var(--radius-md) var(--radius-md); color: var(--accent); font-weight: 600; }
+@media (max-width: 720px) { .apps-word { display: none; } .apps-btn { padding: 0 10px; } }
