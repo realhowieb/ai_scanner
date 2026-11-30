@@ -205,18 +205,21 @@ export function ForgotPasswordForm({ hsf = false }: { hsf?: boolean } = {}) {
     else { setError(errorOf(o)); setCaptchaReset((n) => n + 1); }
     setBusy(false);
   };
+  if (hsf) {
+    // Stock Scanner signs in with HS Finest: the password lives on accounts.hsfinest.com.
+    return (
+      <AuthShell title="Reset your password">
+        <p className="cap">Stock Scanner signs in with your HS Finest account, so its password is reset there.</p>
+        <a className="btn btn-primary btn-block" href={`${ACCOUNTS_ORIGIN}/login/?app=scanner`}>Reset my HS Finest password</a>
+        <p className="cap login-links"><Link href="/login">Back to sign in</Link></p>
+      </AuthShell>
+    );
+  }
   return (
     <form onSubmit={submit} noValidate>
       <AuthShell title="Reset your password">
         {sent ? <p className="notice" role="status">{sent}</p> : (
           <>
-            {hsf && (
-              <>
-                <p className="notice" role="note">Sign in with HS Finest? Reset that password on your HS Finest account.</p>
-                <a className="btn btn-primary btn-block" href={`${ACCOUNTS_ORIGIN}/login/?app=scanner`}>Reset my HS Finest password</a>
-                <div className="auth-or" aria-hidden="true">or, for an old Stock Scanner password</div>
-              </>
-            )}
             <p className="cap">We&apos;ll email you a link to set a new password.</p>
             <label className="field"><span>Email</span>
               <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

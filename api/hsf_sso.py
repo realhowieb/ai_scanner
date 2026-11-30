@@ -64,6 +64,25 @@ def config() -> Optional[Config]:
     return Config(url, os.getenv("HSF_ACCOUNTS_ANON_KEY", "").strip(), cid, secret, uris)
 
 
+PASSWORDS_RETIRED = ("Stock Scanner now signs in with HS Finest. Use \u201cSign in with HS Finest\u201d with the same "
+                     "email: your watchlists, alerts and plan come with you.")
+
+
+def passwords_retired() -> bool:
+    """With HS Finest sign-in set up, Stock Scanner's own passwords (and emailed links) are switched off: one
+    account for every HS Finest app. HSF_ALLOW_PASSWORDS=1 turns them back on (an emergency switch, say if
+    accounts.hsfinest.com is down)."""
+    return config() is not None and os.getenv("HSF_ALLOW_PASSWORDS", "").strip().lower() not in ("1", "true", "yes")
+
+
+def refuse_passwords() -> None:
+    """Raise 403 for the old password routes once they're retired."""
+    if passwords_retired():
+        from fastapi import HTTPException
+
+        raise HTTPException(403, PASSWORDS_RETIRED)
+
+
 # ---- talking to accounts.hsfinest.com ------------------------------------------------------------
 def _headers(cfg: Config, extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     h = {"Accept": "application/json", **(extra or {})}

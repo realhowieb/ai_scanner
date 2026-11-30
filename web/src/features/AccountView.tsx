@@ -255,6 +255,7 @@ function PasswordCard() {
   return (
     <Card title="Password" id="password">
       <form className="stack-sm" onSubmit={submit}>
+        <p className="notice" role="note">Signed in with HS Finest? Change that password on <a href="https://accounts.hsfinest.com/">your HS Finest account</a>; it&apos;s the same for every HS Finest app.</p>
         <p className="cap">Use at least 10 characters. Avoid common passwords, repeated patterns, and your name or email.</p>
         <PasswordField label="Current password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         <PasswordField label="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
