@@ -114,7 +114,9 @@ def register(app: FastAPI) -> None:
         """Create a Starter (free) account (same rules as the web form) and sign in. A verification
         email is sent; verifying is needed to upgrade and for alert emails."""
         from api import turnstile
+        from api.hsf_sso import refuse_passwords
 
+        refuse_passwords()  # new accounts are HS Finest accounts (POST /v1/auth/hsf/signup)
         turnstile.verify(body.turnstile_token, ratelimit.client_ip(request), action="signup")
         res = acct.signup(body.email, body.password, body.username, body.accept_terms)
         from api import legal
@@ -173,7 +175,9 @@ def register(app: FastAPI) -> None:
                        _l: None = Depends(ratelimit.limit("password_reset"))) -> Dict[str, Any]:
         """Email a reset link. Same answer whether or not the account exists."""
         from api import turnstile
+        from api.hsf_sso import refuse_passwords
 
+        refuse_passwords()
         turnstile.verify(body.turnstile_token, ratelimit.client_ip(request), action="password_reset")
         acct.request_password_reset(body.email)
         return {"message": _RESET_SENT}
@@ -185,7 +189,9 @@ def register(app: FastAPI) -> None:
                    _l: None = Depends(ratelimit.limit("email_link"))) -> Dict[str, Any]:
         """Email a one-time sign-in link (valid 15 minutes). Same answer whether or not the account exists."""
         from api import turnstile
+        from api.hsf_sso import refuse_passwords
 
+        refuse_passwords()
         turnstile.verify(body.turnstile_token, ratelimit.client_ip(request), action="email_link")
         acct.request_sign_in_link(body.email)
         return {"message": _LINK_SENT}
@@ -195,8 +201,10 @@ def register(app: FastAPI) -> None:
     def email_link_confirm(body: EmailLinkConfirmBody, request: Request,
                            _l: None = Depends(ratelimit.limit("verify"))) -> Dict[str, Any]:
         """Sign in with the token from an emailed sign-in link; answers a token pair like /v1/auth/login."""
+        from api.hsf_sso import refuse_passwords
         from db.users import record_login_attempt
 
+        refuse_passwords()
         username = acct.consume_sign_in_link(body.token)
         pair = _token_pair(username, _settings(request), body.client)
         try:
@@ -216,6 +224,9 @@ def register(app: FastAPI) -> None:
               responses={400: {"description": "Invalid link or password rule"}})
     def password_reset_confirm(body: ResetConfirmBody, _l: None = Depends(ratelimit.limit("verify"))) -> Dict[str, Any]:
         """Set a new password with the token from the reset link; signs the account out everywhere."""
+        from api.hsf_sso import refuse_passwords
+
+        refuse_passwords()
         acct.confirm_password_reset(body.token, body.new_password)
         return {"message": "Password updated. You've been signed out on all devices; sign in with the new password."}
 
@@ -225,6 +236,9 @@ def register(app: FastAPI) -> None:
                         account: Dict[str, Any] = Depends(current_account)) -> Dict[str, Any]:
         """Change the password. Every other session (web and app) is signed out; this
         device gets a new token pair."""
+        from api.hsf_sso import refuse_passwords
+
+        refuse_passwords()  # the password lives on accounts.hsfinest.com now
         ratelimit.check("login", ratelimit.client_ip(request))
         acct.change_password(_fresh_account(account), body.current_password, body.new_password)
         forget_account(_user(account))

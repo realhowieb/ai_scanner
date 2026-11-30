@@ -188,7 +188,8 @@ class SignUpTests(HsfSsoTestCase):
         self.assertEqual(self.created, [])
 
     def test_an_access_token_is_not_a_signup_ticket(self):
-        pair = self.login().json()
+        with mock.patch.dict(os.environ, {"HSF_ALLOW_PASSWORDS": "1"}):  # old passwords are off with HS Finest set up
+            pair = self.login().json()
         r = self.client.post("/v1/auth/hsf/signup", json={"signup_ticket": pair["access_token"], "accept_terms": True})
         self.assertEqual(r.status_code, 400)
 

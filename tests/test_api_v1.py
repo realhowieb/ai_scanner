@@ -296,6 +296,32 @@ class ReviewFixTests(ApiTestCase):
         self.assertIn("API_JWT_SECRET", sent[0]["message"])
 
 
+class RetiredPasswordTests(ApiTestCase):
+    """With HS Finest sign-in set up, Stock Scanner's own passwords and emailed links are switched off."""
+    HSF_ENV = {"HSF_ACCOUNTS_SUPABASE_URL": "https://accounts.example.supabase.co", "HSF_OAUTH_CLIENT_ID": "scanner",
+               "HSF_OAUTH_REDIRECT_URIS": "https://app.example/api/auth/hsf/callback"}
+
+    def test_old_password_routes_point_to_hs_finest(self):
+        with mock.patch.dict("os.environ", self.HSF_ENV):
+            r = self.login()
+            self.assertEqual(r.status_code, 403)
+            self.assertIn("Sign in with HS Finest", r.json()["detail"])
+            for path, body in (("/v1/auth/signup", {"email": "new@example.com", "password": "a long password 1", "accept_terms": True}),
+                               ("/v1/auth/password-reset", {"email": "pro@example.com"}),
+                               ("/v1/auth/email-link", {"email": "pro@example.com"}),
+                               ("/v1/auth/email-link/confirm", {"token": "x" * 40}),
+                               ("/v1/auth/password-reset/confirm", {"token": "x" * 40, "new_password": "a long password 1"})):
+                self.assertEqual(self.client.post(path, json=body).status_code, 403, path)
+        self.assertNotIn(("pro@example.com", True), self.attempts)
+
+    def test_emergency_switch_turns_passwords_back_on(self):
+        with mock.patch.dict("os.environ", {**self.HSF_ENV, "HSF_ALLOW_PASSWORDS": "1"}):
+            self.assertEqual(self.login().status_code, 200)
+
+    def test_without_hs_finest_sign_in_passwords_work_as_before(self):
+        self.assertEqual(self.login().status_code, 200)
+
+
 class LoginTests(ApiTestCase):
     def test_login_returns_tokens_and_records_success(self):
         r = self.login(" Pro@Example.com ")
