@@ -1595,6 +1595,8 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 .fam-icon.firstknock { background: rgba(245, 160, 90, .14); color: #f5a463; }
 .fam-icon.payday { background: rgba(245, 200, 76, .14); color: #f5c84c; }
 .fam-icon.crew { background: rgba(138, 168, 255, .16); color: #8aa8ff; }
+.fam-icon.closer { background: rgba(34, 166, 179, .16); color: #5fd0dc; }
+.fam-icon.miles { background: rgba(232, 163, 58, .16); color: #f0b65a; }
 .fam-icon.tollguard { background: rgba(76, 194, 255, .14); color: var(--accent-2); }
 .fam-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--accent-soft);
   color: var(--accent-2); border: 1px solid var(--info-line); }

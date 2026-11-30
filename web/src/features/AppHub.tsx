@@ -1,6 +1,6 @@
 import { AppIcon } from "@/components/AppIcon";
 import Link from "@/components/Link";
-import { ACCOUNTS_ORIGIN, APP_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN } from "@/lib/siteHosts";
+import { ACCOUNTS_ORIGIN, APP_ORIGIN, CLOSER_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MILES_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN } from "@/lib/siteHosts";
 
 import styles from "./AppHub.module.css";
 
@@ -17,20 +17,20 @@ const apps = [
   {
     id: "firstknock",
     name: "FirstKnock",
-    category: "Lead discovery",
-    description: "Find businesses that are opening, moving or building out, and turn them into your next sales leads.",
+    category: "Leads, bookings and referrals",
+    description: "Find businesses that are opening or moving, take callback bookings and customer referrals, and keep them all in one pipeline.",
     href: FIRSTKNOCK_ORIGIN,
     action: "Open FirstKnock",
     details: "/firstknock",
   },
   {
-    id: "payday",
-    name: "Payday",
-    category: "Commission tracking",
-    description: "See what you’ve earned, what’s still owed and when each commission should land.",
-    href: PAYDAY_ORIGIN,
-    action: "Open Payday",
-    details: "/payday",
+    id: "closer",
+    name: "Closer",
+    category: "Quotes and signatures",
+    description: "Write the quote at the table, get it signed on your phone and record the deposit. It's marked Won and your commission is logged.",
+    href: CLOSER_ORIGIN,
+    action: "Open Closer",
+    details: "/closer",
   },
   {
     id: "crew",
@@ -42,13 +42,22 @@ const apps = [
     details: "/crew",
   },
   {
-    id: "tollguard",
-    name: "TollGuard",
-    category: "Desktop app",
-    description: "Track toll notices, parking tickets and rental-car charges before deadlines turn them into penalties.",
-    href: "/tollguard",
-    action: "Join the waitlist",
-    details: null,
+    id: "payday",
+    name: "Payday",
+    category: "Commission tracking",
+    description: "See what you’ve earned, what’s still owed and when each commission should land.",
+    href: PAYDAY_ORIGIN,
+    action: "Open Payday",
+    details: "/payday",
+  },
+  {
+    id: "miles",
+    name: "Miles",
+    category: "Mileage, expenses and tolls",
+    description: "Log business miles, receipts and tolls (with pay-by reminders) and see what they take off your tax bill.",
+    href: MILES_ORIGIN,
+    action: "Open Miles",
+    details: "/miles",
   },
 ] as const;
 
@@ -70,7 +79,7 @@ export function AppHub() {
         <section className={styles.hero} aria-labelledby="hub-title">
           <div className={styles.intro}>
             <h1 id="hub-title">Tools for the<br /> work you do<span>.</span></h1>
-            <p>Research stock setups, find sales leads, track commissions, manage your team and stay ahead of toll deadlines.</p>
+            <p>Research stock setups, or run your sales day: find leads, close at the table, track commissions, miles and tolls, and lead your team.</p>
             <a className={styles.primaryButton} href="#apps">Explore the apps</a>
           </div>
 
@@ -93,20 +102,18 @@ export function AppHub() {
               <li key={app.id} className={styles.card}>
                 <div className={styles.cardTop}>
                   <AppIcon app={app.id} />
-                  {app.id === "tollguard" && <span className={styles.status}>Early access</span>}
                 </div>
                 <p className={styles.category}>{app.category}</p>
                 <h3>{app.name}</h3>
                 <p className={styles.description}>{app.description}</p>
                 <div className={styles.actions}>
-                  {app.id === "tollguard"
-                    ? <Link className={styles.outlineButton} href={app.href} aria-label="Join the TollGuard waitlist">{app.action}</Link>
-                    : <a className={styles.outlineButton} href={app.href}>{app.action}</a>}
+                  <a className={styles.outlineButton} href={app.href}>{app.action}</a>
                   {app.details && <Link className={styles.details} href={app.details} aria-label={`About ${app.name}`}>Details</Link>}
                 </div>
               </li>
             ))}
           </ul>
+          <p className={styles.description}>Driving for a fleet? <Link href="/tollguard">TollGuard</Link>, our desktop app, handles toll violations, parking tickets and rental-car charges for many vehicles.</p>
         </section>
 
         <section className={styles.account} aria-labelledby="account-title">

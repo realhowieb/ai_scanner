@@ -8,6 +8,8 @@ export const ACCOUNTS_ORIGIN = "https://accounts.hsfinest.com";
 export const FIRSTKNOCK_ORIGIN = "https://firstknock.hsfinest.com";
 export const PAYDAY_ORIGIN = "https://payday.hsfinest.com";
 export const CREW_ORIGIN = "https://crew.hsfinest.com";
+export const CLOSER_ORIGIN = "https://closer.hsfinest.com";
+export const MILES_ORIGIN = "https://miles.hsfinest.com";
 export const MUSIC_ORIGIN = "https://music.hsfinest.com";
 export const MARKETING_HOSTS = ["www.hsfinest.com", "hsfinest.com"] as const;
 
@@ -17,7 +19,7 @@ export function isMarketingHost(host: string | null | undefined): boolean {
 }
 
 // Public pages and the files and public API calls they need.
-const SERVE_EXACT = new Set(["/", "/hs-finest", "/stock-scanner", "/firstknock", "/payday", "/crew", "/tollguard", "/pricing", "/how-hsf-works", "/demo", "/results", "/terms", "/privacy", "/robots.txt",
+const SERVE_EXACT = new Set(["/", "/hs-finest", "/stock-scanner", "/firstknock", "/payday", "/crew", "/closer", "/miles", "/tollguard", "/pricing", "/how-hsf-works", "/demo", "/results", "/terms", "/privacy", "/robots.txt",
   "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/offline.html", "/icon.svg", "/apple-icon.png", "/api/healthz",
   // Public pages ask this to pick their signed-in view; sent to the app host, the browser blocks it (CORS).
   "/api/auth/status"]);

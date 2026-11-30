@@ -35,6 +35,9 @@ describe("HS Finest apps menu", () => {
     expect(menu).toHaveTextContent("HS Finest apps · one sign-in");
     expect(within(menu).getByRole("menuitem", { name: /FirstKnock/ })).toHaveAttribute("href", "https://firstknock.hsfinest.com/today/");
     expect(within(menu).getByRole("menuitem", { name: /Payday/ })).toHaveAttribute("href", "https://payday.hsfinest.com/");
+    expect(within(menu).getByRole("menuitem", { name: /Closer/ })).toHaveAttribute("href", "https://closer.hsfinest.com/");
+    expect(within(menu).getByRole("menuitem", { name: /Miles/ })).toHaveTextContent("Miles, expenses & tolls");
+    expect(within(menu).queryByRole("menuitem", { name: /TollGuard/ })).not.toBeInTheDocument();  // reps use Miles' Tolls tab
     expect(within(menu).getByRole("menuitem", { name: /Stock Scanner/ })).toHaveTextContent("You're here");
     expect(within(menu).getByRole("menuitem", { name: /Your HS Finest account/ })).toHaveAttribute("href", "https://accounts.hsfinest.com/");
     await u.keyboard("{Escape}");
