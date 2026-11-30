@@ -11,7 +11,7 @@ import { ErrorLine } from "@/components/ui";
 import { LegalLinks } from "@/components/LegalLinks";
 import { useAction } from "@/hooks/useAction";
 import {
-  ACCOUNTS_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN,
+  ACCOUNTS_ORIGIN, CLOSER_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MILES_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN,
 } from "@/lib/siteHosts";
 import { HsfMark } from "@/components/HsfMark";
 
@@ -34,7 +34,7 @@ export function FamilyHeader() {
 export function FamilyFooter() {
   return (
     <footer className="pub-foot">
-      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/payday">Payday</Link> · <Link href="/crew">Crew</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
+      <p className="cap"><b>HS Finest</b> · <Link href="/stock-scanner">Stock Scanner</Link> · <Link href="/firstknock">FirstKnock</Link> · <Link href="/closer">Closer</Link> · <Link href="/crew">Crew</Link> · <Link href="/payday">Payday</Link> · <Link href="/miles">Miles</Link> · <Link href="/tollguard">TollGuard</Link> · <a href={`${ACCOUNTS_ORIGIN}/`}>Your HS Finest account</a></p>
       <p className="cap">Also from HS Finest: <a href={MUSIC_ORIGIN}>High Society&apos;s Finest music &amp; community</a></p>
       <p className="cap"><LegalLinks /></p>
       <p className="cap">Stock Scanner is a market-research tool, not financial advice. TollGuard is independent and not affiliated with any toll agency, city or rental company.</p>
@@ -244,6 +244,95 @@ export function CrewPage() {
   );
 }
 
+// ---- Closer ------------------------------------------------------------------------------------
+// Follows Closer's own site (realhowieb/sales-prospector: closer/src/app/welcome/page.tsx). Keep them in step.
+
+const CLOSER_FEATURES: [string, string][] = [
+  ["Quote in two minutes", "Lines, discount, tax and the deposit, with your company and terms filled in. It looks right on a phone and on paper."],
+  ["Signed on your phone", "Hand it across the table, or text the link. They sign with a finger and get their copy by email."],
+  ["Nothing to retype", "A signed quote marks the lead Won in FirstKnock and logs the sale and your commission in Payday."],
+  ["A record that holds", "Each signature keeps the time and a fingerprint of exactly what was signed, so nobody can change it later."],
+];
+const CLOSER_SIGNUP = `${ACCOUNTS_ORIGIN}/login/?signup=1&app=closer&next=${encodeURIComponent(`${CLOSER_ORIGIN}/`)}`;
+
+export function CloserPage() {
+  return (
+    <Shell>
+      <section className="hero fam-hero stack-sm">
+        <div className="fam-card-top">
+          <AppIcon app="closer" size={30} />
+          <span className="fam-badge">New</span>
+        </div>
+        <p className="eyebrow">Closer · For reps who close at the kitchen table</p>
+        <h1 className="hero-title">Get the yes in writing before you leave.</h1>
+        <p className="hero-text">Write the quote, get it signed on your phone, and record the deposit. Then it&apos;s Won in FirstKnock and your commission
+          is logged in Payday. Sign in with your HS Finest account.</p>
+        <div className="row-actions">
+          <a href={CLOSER_SIGNUP} className="btn btn-primary">Start free</a>
+          <a href={`${CLOSER_ORIGIN}/`} className="btn">Open Closer</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="cl-what" className="stack-sm">
+        <h2 id="cl-what" className="h2">What Closer does</h2>
+        <div className="feature-grid">
+          {CLOSER_FEATURES.map(([t, d]) => <div key={t} className="card tile"><p className="strong">{t}</p><p className="body-sm">{d}</p></div>)}
+        </div>
+      </section>
+
+      <section aria-labelledby="cl-how" className="stack-sm">
+        <h2 id="cl-how" className="h2">How it works</h2>
+        <ol className="steps">
+          <li><b>Write the quote,</b> from a FirstKnock lead or from scratch.</li>
+          <li><b>Get it signed:</b> hand them your phone, or text the link. They type their name and sign with a finger.</li>
+          <li><b>Record the deposit</b> you collected. Closer doesn&apos;t take payments; it keeps the record.</li>
+        </ol>
+        <p className="cap">Free for 5 quotes a month; HS Finest Sales Pro makes it unlimited. Use your company&apos;s own terms.</p>
+      </section>
+    </Shell>
+  );
+}
+
+// ---- Miles -------------------------------------------------------------------------------------
+// Follows Miles' own site (realhowieb/sales-prospector: miles/src/app/welcome/page.tsx). Keep them in step.
+
+const MILES_FEATURES: [string, string][] = [
+  ["Miles from your routes", "Days you knocked a FirstKnock route turn into trips to confirm, with the miles estimated."],
+  ["Receipts in a snap", "Photograph a receipt and the amount, store and date fill in."],
+  ["Tolls with reminders", "Toll bills, violation notices and tickets with pay-by dates. You're emailed before they're due, so a $7 toll doesn't become a $100 penalty."],
+  ["Your write-off, live", "Miles times your rate, plus expenses and paid business tolls, for the whole year. Fines aren't counted, because they aren't deductible."],
+];
+const MILES_SIGNUP = `${ACCOUNTS_ORIGIN}/login/?signup=1&app=miles&next=${encodeURIComponent(`${MILES_ORIGIN}/`)}`;
+
+export function MilesPage() {
+  return (
+    <Shell>
+      <section className="hero fam-hero stack-sm">
+        <div className="fam-card-top">
+          <AppIcon app="miles" size={30} />
+          <span className="fam-badge">New</span>
+        </div>
+        <p className="eyebrow">Miles · For reps who drive for work</p>
+        <h1 className="hero-title">Every mile, receipt and toll counted.</h1>
+        <p className="hero-text">Miles logs your business driving, expenses and tolls, reminds you before a toll is due, and shows what it all takes off
+          your tax bill. Sign in with your HS Finest account.</p>
+        <div className="row-actions">
+          <a href={MILES_SIGNUP} className="btn btn-primary">Start free</a>
+          <a href={`${MILES_ORIGIN}/`} className="btn">Open Miles</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="mi-what" className="stack-sm">
+        <h2 id="mi-what" className="h2">What Miles does</h2>
+        <div className="feature-grid">
+          {MILES_FEATURES.map(([t, d]) => <div key={t} className="card tile"><p className="strong">{t}</p><p className="body-sm">{d}</p></div>)}
+        </div>
+      </section>
+      <p className="cap">Miles is a record-keeping tool, not tax advice. Driving for a fleet? <Link href="/tollguard">TollGuard</Link> is our desktop app for many vehicles.</p>
+    </Shell>
+  );
+}
+
 // ---- TollGuard ---------------------------------------------------------------------------------
 
 const TOLLGUARD_FEATURES: [string, string][] = [
@@ -263,10 +352,11 @@ export function TollGuardPage() {
           <AppIcon app="tollguard" size={30} />
           <span className="fam-badge">Early access</span>
         </div>
-        <p className="eyebrow">TollGuard · For drivers and small fleets</p>
+        <p className="eyebrow">TollGuard · Desktop app for drivers and fleets</p>
         <h1 className="hero-title">Stop tolls and tickets from turning into penalties.</h1>
         <p className="hero-text">TollGuard keeps toll violations, parking tickets and rental-car toll charges from turning into penalties, for one car or a
-          whole fleet. It runs on your own computer (Mac, Windows or Linux), and signs in with your HS Finest account.</p>
+          whole fleet. It runs on your own computer (Mac, Windows or Linux), and signs in with your HS Finest account. Sales reps who just want toll
+          reminders and write-offs can use the Tolls tab in <Link href="/miles">Miles</Link>.</p>
         <Waitlist product="tollguard" />
       </section>
 
