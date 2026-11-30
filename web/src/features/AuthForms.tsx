@@ -19,6 +19,7 @@ import { captureAttribution, track } from "@/lib/funnel";
 import { hsfStartHref, safeNext, withNext } from "@/lib/nextPath";
 import { PLAN_NAME, parseInterval, parsePlan, readPlanIntent, savePlanIntent, upgradeHref } from "@/lib/planIntent";
 import { HsfMark } from "@/components/HsfMark";
+import { ACCOUNTS_ORIGIN } from "@/lib/siteHosts";
 
 type Outcome = { ok: boolean; status: number; body: Record<string, unknown> | null; requestId: string | null };
 
@@ -109,6 +110,23 @@ export function SignupForm({ terms = false, hsf = false }: { terms?: boolean; hs
   useEffect(() => {
     if (plan) savePlanIntent(plan, interval);
   }, [plan, interval]);
+  if (hsf) {
+    // New accounts are HS Finest accounts: one sign-in for every app. The terms come after, on the way back.
+    return (
+      <AuthShell title="Create your account">
+        {plan
+          ? <p className="notice" role="status">You picked {PLAN_NAME[plan]}. Create your HS Finest account and we&apos;ll take you straight to checkout.</p>
+          : <p className="cap">Free to start. No card needed.</p>}
+        {invited && <p className="notice" role="status">You were invited by a friend. Confirm your email after signing up and you both get free Pro time.</p>}
+        <a className="btn btn-primary btn-block hsf-signin" href={hsfStartHref(nextParam)} onClick={() => track("signup_started", plan ? `signup_hsf_${plan}` : "signup_hsf")}>
+          Create your HS Finest account
+        </a>
+        <p className="cap">One account for Stock Scanner, FirstKnock, Payday, Crew and TollGuard. On the next page choose <strong>Create account</strong>.</p>
+        <p className="notice hsf-migrate" role="note">Had a Stock Scanner account? Use the same email and your watchlists, alerts and plan come with you.</p>
+        <p className="cap login-links">Already have an account? <Link href={withNext("/login", nextParam)}>Sign in</Link></p>
+      </AuthShell>
+    );
+  }
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -171,7 +189,7 @@ export function SignupForm({ terms = false, hsf = false }: { terms?: boolean; hs
   );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ hsf = false }: { hsf?: boolean } = {}) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
@@ -192,6 +210,13 @@ export function ForgotPasswordForm() {
       <AuthShell title="Reset your password">
         {sent ? <p className="notice" role="status">{sent}</p> : (
           <>
+            {hsf && (
+              <>
+                <p className="notice" role="note">Sign in with HS Finest? Reset that password on your HS Finest account.</p>
+                <a className="btn btn-primary btn-block" href={`${ACCOUNTS_ORIGIN}/login/?app=scanner`}>Reset my HS Finest password</a>
+                <div className="auth-or" aria-hidden="true">or, for an old Stock Scanner password</div>
+              </>
+            )}
             <p className="cap">We&apos;ll email you a link to set a new password.</p>
             <label className="field"><span>Email</span>
               <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

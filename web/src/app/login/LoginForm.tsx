@@ -41,6 +41,9 @@ export function LoginForm({ hsf = false }: { hsf?: boolean } = {}) {
   const next = safeNext(params.get("next"));
   const expired = params.get("expired") === "1";
   const [mode, setMode] = useState<"password" | "link">(params.get("mode") === "link" ? "link" : "password");
+  // With HS Finest sign-in on, that's the way in. The old Stock Scanner password (or emailed link) stays
+  // reachable for accounts that haven't been linked yet: ?mode=password|link, or the link under the button.
+  const [legacy, setLegacy] = useState(!hsf || params.has("mode"));
   // The last email used on this device fills the field until the visitor types their own.
   const last = useLastEmail();
   const [typed, setEmail] = useState<string | null>(null);
@@ -134,6 +137,21 @@ export function LoginForm({ hsf = false }: { hsf?: boolean } = {}) {
   };
 
   const needsCaptcha = mode === "link" && !!TURNSTILE_SITE_KEY && !captcha;
+  if (hsf && !legacy) {
+    return (
+      <AuthShell title="Welcome back" subtitle="Sign in to HSFinest.com">
+        <p className="auth-pitch">Today&apos;s setups, your watchlists and your alerts are waiting.</p>
+        {expired && <p className="notice" role="status">Your session ended. Sign in again to continue.</p>}
+        <a className="btn btn-primary btn-block hsf-signin" href={hsfStartHref(params.get("next"))}>Sign in with HS Finest</a>
+        <p className="cap">One HS Finest account for Stock Scanner, FirstKnock, Payday, Crew and TollGuard.</p>
+        <p className="notice hsf-migrate" role="note">Had a Stock Scanner account? Use the same email and your watchlists, alerts and plan come with you. On the next page, choose <strong>Create account</strong> if you haven&apos;t made your HS Finest account yet.</p>
+        <p className="cap login-links">
+          <button type="button" className="link-btn" onClick={() => setLegacy(true)}>Use my old Stock Scanner password</button>
+        </p>
+        <p className="cap auth-foot"><LegalLinks /> · You stay signed in for 30 days on this device</p>
+      </AuthShell>
+    );
+  }
   return (
     <form onSubmit={submit} noValidate>
       <AuthShell title="Welcome back" subtitle="Sign in to HSFinest.com">
@@ -184,11 +202,14 @@ export function LoginForm({ hsf = false }: { hsf?: boolean } = {}) {
             <button type="button" className="btn btn-block" onClick={() => switchMode("password")}>Use my password instead</button>
           )}
           {hsf && <a className="btn btn-block" href={hsfStartHref(params.get("next"))}>Sign in with HS Finest</a>}
+          {hsf && <p className="cap">Old Stock Scanner passwords are being retired: sign in with HS Finest using the same email to keep everything.</p>}
         </>
       )}
-      <p className="cap login-links">
-        New to HSF? <Link href={withNext("/signup", params.get("next"))}>Create a free account</Link>
-      </p>
+      {!hsf && (
+        <p className="cap login-links">
+          New to HSF? <Link href={withNext("/signup", params.get("next"))}>Create a free account</Link>
+        </p>
+      )}
       <p className="cap auth-foot"><LegalLinks /> · You stay signed in for 30 days on this device</p>
       </AuthShell>
     </form>
