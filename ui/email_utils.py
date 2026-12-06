@@ -142,6 +142,25 @@ def send_sign_in_link_email(to_address: str, link_url: str, ttl_minutes: int = 1
     return _send_smtp(to_address, subject, body_text, body_html)
 
 
+def send_hsf_connect_code_email(to_address: str, code: str, ttl_minutes: int = 15) -> bool:
+    """Email the 6-digit code that connects an HS Finest account to this HSF account. True when sent."""
+    from ui import email_kit as k
+
+    subject = f"{code} is your code to connect HS Finest"
+    warning = ("If you didn't just sign in with HS Finest, don't share this code with anyone: someone may be "
+               "trying to connect their HS Finest account to your HSF account. Ignore this email and nothing changes.")
+    body_text = (f"Your code to connect your HS Finest account to HSFinest.com Stock Scanner is:\n\n    {code}\n\n"
+                 f"Type it on the sign-in page. It works once and expires in {ttl_minutes} minutes.\n\n{warning}\n")
+    body = (
+        "<p style='margin:0 0 8px'>Type this code on the sign-in page to connect your HS Finest account. "
+        "Your watchlists, alerts and plan stay with you.</p>"
+        f"<p style='margin:12px 0;font-size:30px;font-weight:700;letter-spacing:6px'>{k.esc(code)}</p>"
+        + k.note(f"It works once and expires in {ttl_minutes} minutes.<br>{k.esc(warning)}")
+    )
+    body_html = k.shell(k.card("Connect HS Finest", body), footer_html="Know what matters in the market right now.")
+    return _send_smtp(to_address, subject, body_text, body_html)
+
+
 def _send_smtp(to_address: str, subject: str, body_text: str, body_html: str,
                headers: dict | None = None) -> bool:
     """Internal shared SMTP sender. Logs the failure reason instead of failing silently."""

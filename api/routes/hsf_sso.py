@@ -21,6 +21,12 @@ class HsfCodeBody(BaseModel):
     client: Optional[str] = Field(default=None, max_length=80)
 
 
+class HsfConnectBody(BaseModel):
+    connect_ticket: str = Field(min_length=20, max_length=2048)
+    code: str = Field(pattern=r"^\s*\d{6}\s*$", description="The 6-digit code HSF emailed to the account's address")
+    client: Optional[str] = Field(default=None, max_length=80)
+
+
 class HsfSignupBody(BaseModel):
     signup_ticket: str = Field(min_length=20, max_length=2048)
     accept_terms: bool = Field(description="The sign-up agreement checkbox (Terms of Service and research-only use)")
@@ -42,32 +48,56 @@ def _record_login(username: str) -> None:
 
 
 def register(app: FastAPI) -> None:
-    @app.post("/v1/auth/hsf", response_model=models.HsfSignIn, response_model_exclude_none=True,
-              responses={400: {"description": "Expired or reused code, or an unexpected callback URL"},
-                         403: {"description": "HS Finest email not confirmed, or the account is turned off"},
-                         409: {"description": "This HSF account is linked to a different HS Finest account"},
-                         502: {"description": "accounts.hsfinest.com unreachable"},
-                         503: {"description": "Sign in with HS Finest isn't configured"}})
-    def hsf_sign_in(body: HsfCodeBody, request: Request,
-                    _l: None = Depends(ratelimit.limit("login"))) -> Dict[str, Any]:
-        """Finish "Sign in with HS Finest": swap the code (server to server, with HSF's client secret),
-        then sign in the linked or same-email account, or answer needs_signup with a ticket."""
+    def _signed_in(username: str, settings, client: Optional[str]) -> Dict[str, Any]:
         from api import store
 
-        settings = _settings(request)
-        try:
-            identity = hsf_sso.identify(body.code, body.code_verifier, body.redirect_uri)
-            username = hsf_sso.match(identity)
-        except hsf_sso.HsfSignInError as e:
-            raise _fail(e) from None
-        if username is None:
-            return {"status": "needs_signup", "email": identity.email,
-                    "signup_ticket": hsf_sso.signup_ticket(identity, settings)}
         account = store.get_account(username)
         if not account or account.get("is_active") is False:
             raise HTTPException(403, "This account is turned off. Contact support.")
         _record_login(username)
-        return {"status": "signed_in", "email": username, **_token_pair(username, settings, body.client, account)}
+        return {"status": "signed_in", "email": username, **_token_pair(username, settings, client, account)}
+
+    @app.post("/v1/auth/hsf", response_model=models.HsfSignIn, response_model_exclude_none=True,
+              responses={400: {"description": "Expired or reused code, or an unexpected callback URL"},
+                         403: {"description": "HS Finest email not confirmed, or the account is turned off"},
+                         409: {"description": "This HSF account is linked to a different HS Finest account"},
+                         429: {"description": "Too many confirmation codes sent to this address this hour"},
+                         502: {"description": "accounts.hsfinest.com unreachable"},
+                         503: {"description": "Sign in with HS Finest isn't configured, or the code email couldn't be sent"}})
+    def hsf_sign_in(body: HsfCodeBody, request: Request,
+                    _l: None = Depends(ratelimit.limit("login"))) -> Dict[str, Any]:
+        """Finish "Sign in with HS Finest": swap the code (server to server), then sign in the linked
+        account; for an existing HSF account that isn't linked yet, email it a code and answer
+        confirm_email with a connect ticket; for a new person, answer needs_signup with a ticket."""
+        settings = _settings(request)
+        try:
+            identity = hsf_sso.identify(body.code, body.code_verifier, body.redirect_uri)
+            status, username = hsf_sso.match(identity)
+            if status == hsf_sso.CONFIRM:
+                return {"status": status, "email": identity.email,
+                        "connect_ticket": hsf_sso.start_connect(identity, username, settings)}
+        except hsf_sso.HsfSignInError as e:
+            raise _fail(e) from None
+        if status == hsf_sso.SIGNUP:
+            return {"status": status, "email": identity.email,
+                    "signup_ticket": hsf_sso.signup_ticket(identity, settings)}
+        return _signed_in(username, settings, body.client)
+
+    @app.post("/v1/auth/hsf/connect", response_model=models.HsfSignIn, response_model_exclude_none=True,
+              responses={400: {"description": "Wrong code (can be retried)"},
+                         403: {"description": "The account is turned off"},
+                         409: {"description": "This HSF account is linked to a different HS Finest account"},
+                         410: {"description": "Ticket expired, or the code was used, replaced or tried too often"}})
+    def hsf_connect(body: HsfConnectBody, request: Request,
+                    _l: None = Depends(ratelimit.limit("verify"))) -> Dict[str, Any]:
+        """Connect an HS Finest account to an existing HSF account with the code HSF emailed to the
+        account's address (after POST /v1/auth/hsf answered confirm_email), then sign in."""
+        settings = _settings(request)
+        try:
+            username = hsf_sso.finish_connect(body.connect_ticket, body.code.strip(), settings)
+        except hsf_sso.HsfSignInError as e:
+            raise _fail(e) from None
+        return _signed_in(username, settings, body.client)
 
     @app.post("/v1/auth/hsf/signup", response_model=models.HsfSignupResult, status_code=201,
               responses={400: {"description": "Agreement not accepted, or the ticket expired"},

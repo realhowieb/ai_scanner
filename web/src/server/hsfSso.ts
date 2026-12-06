@@ -8,6 +8,8 @@
 //    swaps the code itself with HSF's client secret (it never sees one from here).
 // 3. Signed in: the token pair goes into the session cookies, as with a password. A new person gets
 //    a signup ticket (HttpOnly cookie) and agrees to the terms; /api/auth/hsf/signup creates the account.
+//    An existing HSF account that isn't linked yet gets a connect ticket (HttpOnly cookie) and HSF emails
+//    a 6-digit code to its address; /api/auth/hsf/connect checks the code, links and signs in.
 //
 // Server environment: HSF_ACCOUNTS_SUPABASE_URL, HSF_OAUTH_CLIENT_ID and HSF_OAUTH_REDIRECT_URI
 // (exactly as registered in Supabase and listed in the API's HSF_OAUTH_REDIRECT_URIS).
@@ -25,8 +27,9 @@ import { cleanAttribution } from "./public";
 const SECURE = secureCookies();
 export const HSF_STATE_COOKIE = SECURE ? "__Host-hsf_oauth" : "hsf_oauth";
 export const HSF_TICKET_COOKIE = SECURE ? "__Host-hsf_signup" : "hsf_signup";
+export const HSF_CONNECT_COOKIE = SECURE ? "__Host-hsf_connect" : "hsf_connect";
 const STATE_MAX_AGE_S = 10 * 60; // as long as accounts.hsfinest.com keeps the request open
-const TICKET_MAX_AGE_S = 15 * 60; // the API's signup ticket lifetime
+const TICKET_MAX_AGE_S = 15 * 60; // the API's signup and connect ticket lifetime
 const UNREACHABLE = "Couldn't reach the HSF service. Try again.";
 const RESTART = "This sign-in has expired. Start again with Sign in with HS Finest.";
 
@@ -128,7 +131,7 @@ export async function finishHsfSignIn(req: Request, upstream: Upstream, allow: S
   }
   const id = res.headers.get("x-request-id") || rid;
   if (!res.ok) return json({ detail: await detail(res) }, res.status, id, [clearState]);
-  const out = (await res.json()) as Partial<TokenPair> & { status?: string; email?: string; signup_ticket?: string };
+  const out = (await res.json()) as Partial<TokenPair> & { status?: string; email?: string; signup_ticket?: string; connect_ticket?: string };
   const email = (out.email || "").trim().toLowerCase();
   if (allow && !allow.has(email)) {
     if (out.refresh_token) {
@@ -136,6 +139,10 @@ export async function finishHsfSignIn(req: Request, upstream: Upstream, allow: S
         body: JSON.stringify({ refresh_token: out.refresh_token }) }).catch(() => undefined);
     }
     return json({ detail: NOT_INVITED, code: "not_invited" }, 403, id, [clearState]);
+  }
+  if (out.status === "confirm_email" && out.connect_ticket) {
+    return json({ status: "confirm_email", email, next: pending.n }, 200, id,
+      [clearState, cookie(HSF_CONNECT_COOKIE, out.connect_ticket, TICKET_MAX_AGE_S)]);
   }
   if (out.status === "needs_signup" && out.signup_ticket) {
     return json({ status: "needs_signup", email, next: pending.n }, 200, id,
@@ -175,6 +182,36 @@ export async function finishHsfSignup(req: Request, upstream: Upstream): Promise
   }
   const out = (await res.json()) as TokenPair & { email?: string };
   return json({ ok: true, email: out.email ?? "" }, 201, id, [clearTicket, ...sessionCookies(out)]);
+}
+
+/** POST /api/auth/hsf/connect {code}: the code HSF emailed, to connect an existing HSF account. */
+export async function finishHsfConnect(req: Request, upstream: Upstream): Promise<Response> {
+  const rid = requestIdFor(req);
+  if (!sameOrigin(req)) return json({ detail: "Cross-site request refused." }, 403, rid);
+  const ticket = parseCookies(req.headers.get("cookie"))[HSF_CONNECT_COOKIE];
+  if (!ticket) return json({ detail: RESTART }, 410, rid);
+  const body = (await req.json().catch(() => null)) as { code?: unknown } | null;
+  const code = typeof body?.code === "string" ? body.code.replace(/\s+/g, "") : "";
+  if (!/^\d{6}$/.test(code)) return json({ detail: "Enter the 6-digit code from the email." }, 400, rid);
+  let res: Response;
+  try {
+    res = await upstream("/v1/auth/hsf/connect", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "x-request-id": rid },
+      body: JSON.stringify({ connect_ticket: ticket, code, client: "web" }),
+    });
+  } catch {
+    return json({ detail: UNREACHABLE }, 502, rid);
+  }
+  const id = res.headers.get("x-request-id") || rid;
+  const clearTicket = cookie(HSF_CONNECT_COOKIE, "", 0);
+  if (!res.ok) {
+    // A wrong code can be tried again with the same ticket; an expired or used-up one can't.
+    return json({ detail: await detail(res) }, res.status, id, res.status === 410 || res.status === 409 ? [clearTicket] : []);
+  }
+  const out = (await res.json()) as Partial<TokenPair>;
+  if (!out.access_token || !out.refresh_token || !out.expires_in) return json({ detail: "Sign-in failed. Try again." }, 502, id);
+  return json({ status: "signed_in" }, 200, id, [clearTicket, ...sessionCookies(out as TokenPair)]);
 }
 
 /** GET /api/auth/hsf/callback: the callback URL registered in Supabase. Passes the code and state

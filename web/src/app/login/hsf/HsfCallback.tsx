@@ -1,7 +1,8 @@
 "use client";
 
 // Where accounts.hsfinest.com sends the browser back (/login/hsf?code=…&state=…). The code is
-// used straight away (once): signed in opens `next`; a new person agrees to the terms first.
+// used straight away (once): signed in opens `next`; a new person agrees to the terms first; an existing
+// HSF account that isn't connected yet types the code HSF emailed to its address.
 import Link from "@/components/Link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +16,8 @@ import { safeNext } from "@/lib/nextPath";
 
 import { finishSignIn } from "../LoginForm";
 
-type Step = { kind: "working" } | { kind: "error"; message: string } | { kind: "signup"; email: string; next: string };
+type Step = { kind: "working" } | { kind: "error"; message: string } | { kind: "signup"; email: string; next: string }
+  | { kind: "confirm"; email: string; next: string };
 
 export function HsfCallback({ terms }: { terms: boolean }) {
   const params = useSearchParams();
@@ -26,6 +28,7 @@ export function HsfCallback({ terms }: { terms: boolean }) {
     return { kind: "working" };
   });
   const [agree, setAgree] = useState(false);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const slow = useSlow(step.kind === "working" || busy);
@@ -47,6 +50,10 @@ export function HsfCallback({ terms }: { terms: boolean }) {
         return;
       }
       const next = safeNext(body.next);
+      if (body.status === "confirm_email") {
+        setStep({ kind: "confirm", email: body.email || "", next });
+        return;
+      }
       if (body.status === "needs_signup") {
         setStep({ kind: "signup", email: body.email || "", next });
         return;
@@ -71,6 +78,42 @@ export function HsfCallback({ terms }: { terms: boolean }) {
     }
     setBusy(false);
   };
+
+  const connect = async (e: FormEvent) => {
+    e.preventDefault();
+    if (step.kind !== "confirm") return;
+    setBusy(true);
+    setError(null);
+    const o = await postAuth("hsf/connect", { code });
+    if (o.ok) {
+      const failed = await finishSignIn(step.next).catch(() => ({ error: "Couldn't reach HSF. Check your connection and try again.", supportId: null }));
+      if (!failed) return;
+      setError(failed.error);
+    } else if (o.status === 410) {
+      setStep({ kind: "error", message: messageFrom(o.body, o.status) });
+    } else {
+      setError(o.status === 0 ? String(o.body?.detail) : messageFrom(o.body, o.status));
+    }
+    setBusy(false);
+  };
+
+  if (step.kind === "confirm") {
+    return (
+      <form onSubmit={connect} noValidate>
+        <AuthShell title="Confirm it's you" subtitle={<>We emailed a 6-digit code to <b>{step.email}</b>.</>}>
+          <div className="field">
+            <label htmlFor="hsf-connect-code">Code from the email</label>
+            <input id="hsf-connect-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+              pattern="[0-9]{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} autoFocus />
+          </div>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy || code.length !== 6}>{busy ? "Connecting…" : "Connect and sign in"}</button>
+          {slow && <p className="cap" role="status">{WAKING_UP}</p>}
+          <p className="cap">This connects your HS Finest account to your existing HSF account, once. Your watchlists, alerts and plan come with you. The code expires in 15 minutes.</p>
+        </AuthShell>
+      </form>
+    );
+  }
 
   if (step.kind === "signup") {
     return (
