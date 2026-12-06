@@ -176,7 +176,11 @@ class ShadowPredictionsPostgresTest(unittest.TestCase):
         conn.cursor().execute(f'DROP SCHEMA IF EXISTS "{self.schema}" CASCADE')
         conn.close()
 
-    def _pred(self, model_id, oid, p=0.4, scored_at="2026-11-03T21:40:00+00:00"):
+    def _pred(self, model_id, oid, p=0.4, scored_at=None):
+        import datetime as dt
+
+        # "Recent" means recent whenever the test runs: a fixed date fell outside prune's 30 days on 2026-12-03.
+        scored_at = scored_at or (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)).isoformat()
         return {"model_id": model_id, "model_version": f"v{model_id}", "observation_id": oid, "ticker": "AAA",
                 "entry_day": "2026-11-03", "observed_at": "2026-11-03T15:00:00+00:00",
                 "target_label": "F_clean_path_5d", "horizon_days": 5, "raw_probability": p,
