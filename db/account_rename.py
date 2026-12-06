@@ -47,6 +47,7 @@ RENAME_TABLES: Tuple[Tuple[str, str], ...] = (
 CLEAR_TABLES: Tuple[Tuple[str, str], ...] = (
     ("auth_sessions", "username"), ("hsf_auth_tokens", "username"), ("api_refresh_tokens", "username"),
     ("sign_in_link_tokens", "username"), ("password_reset_tokens", "username"), ("email_verifications", "username"),
+    ("hsf_connect_codes", "username"),
 )
 
 # Tables with an account-looking column that deliberately stay as they are.
