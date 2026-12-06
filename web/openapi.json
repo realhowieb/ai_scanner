@@ -8525,8 +8525,42 @@
     "title": "HsfCodeBody",
     "type": "object"
    },
+   "HsfConnectBody": {
+    "properties": {
+     "client": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client"
+     },
+     "code": {
+      "description": "The 6-digit code HSF emailed to the account's address",
+      "pattern": "^\\s*\\d{6}\\s*$",
+      "title": "Code",
+      "type": "string"
+     },
+     "connect_ticket": {
+      "maxLength": 2048,
+      "minLength": 20,
+      "title": "Connect Ticket",
+      "type": "string"
+     }
+    },
+    "required": [
+     "connect_ticket",
+     "code"
+    ],
+    "title": "HsfConnectBody",
+    "type": "object"
+   },
    "HsfSignIn": {
-    "description": "POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account.",
+    "description": "POST /v1/auth/hsf: signed in (a token pair), an existing HSF account to confirm with an emailed\ncode, or a new person who still needs an HSF account.",
     "properties": {
      "access_token": {
       "anyOf": [
@@ -8538,6 +8572,18 @@
        }
       ],
       "title": "Access Token"
+     },
+     "connect_ticket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "confirm_email only: pass to POST /v1/auth/hsf/connect with the emailed code within 15 minutes",
+      "title": "Connect Ticket"
      },
      "email": {
       "description": "The HS Finest account's email",
@@ -8581,6 +8627,7 @@
      "status": {
       "enum": [
        "signed_in",
+       "confirm_email",
        "needs_signup"
       ],
       "title": "Status",
@@ -27597,7 +27644,7 @@
   },
   "/v1/auth/hsf": {
    "post": {
-    "description": "Finish \"Sign in with HS Finest\": swap the code (server to server, with HSF's client secret),\nthen sign in the linked or same-email account, or answer needs_signup with a ticket.",
+    "description": "Finish \"Sign in with HS Finest\": swap the code (server to server), then sign in the linked\naccount; for an existing HSF account that isn't linked yet, email it a code and answer\nconfirm_email with a connect ticket; for a new person, answer needs_signup with a ticket.",
     "operationId": "hsf_sign_in_v1_auth_hsf_post",
     "requestBody": {
      "content": {
@@ -27639,14 +27686,68 @@
       },
       "description": "Invalid request fields"
      },
+     "429": {
+      "description": "Too many confirmation codes sent to this address this hour"
+     },
      "502": {
       "description": "accounts.hsfinest.com unreachable"
      },
      "503": {
-      "description": "Sign in with HS Finest isn't configured"
+      "description": "Sign in with HS Finest isn't configured, or the code email couldn't be sent"
      }
     },
     "summary": "Hsf Sign In"
+   }
+  },
+  "/v1/auth/hsf/connect": {
+   "post": {
+    "description": "Connect an HS Finest account to an existing HSF account with the code HSF emailed to the\naccount's address (after POST /v1/auth/hsf answered confirm_email), then sign in.",
+    "operationId": "hsf_connect_v1_auth_hsf_connect_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HsfConnectBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HsfSignIn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "description": "Wrong code (can be retried)"
+     },
+     "403": {
+      "description": "The account is turned off"
+     },
+     "409": {
+      "description": "This HSF account is linked to a different HS Finest account"
+     },
+     "410": {
+      "description": "Ticket expired, or the code was used, replaced or tried too often"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     }
+    },
+    "summary": "Hsf Connect"
    }
   },
   "/v1/auth/hsf/signup": {

@@ -6,7 +6,8 @@ the code for the person's identity itself, server to server (it never trusts an 
 to it), then:
 
 - HS Finest account already linked to an HSF account: sign in.
-- An HSF account with the same, confirmed email: link it and sign in.
+- An HSF account with the same email, not linked yet: HSF emails a code to that address and links
+  only once it's typed in (it doesn't rely on accounts.hsfinest.com's "email confirmed" alone).
 - No HSF account: a short-lived signup ticket; after the usage agreement, the account is created.
 
 Environment (API service):
@@ -132,24 +133,81 @@ def identify(code: str, code_verifier: str, redirect_uri: str) -> Identity:
 
 
 # ---- matching to an HSF account ------------------------------------------------------------------
-def match(identity: Identity) -> Optional[str]:
-    """The HSF username to sign in, linking by confirmed email if needed. None: no account yet."""
+SIGNED_IN, CONFIRM, SIGNUP = "signed_in", "confirm_email", "needs_signup"
+CONNECT_TTL_S = 15 * 60
+
+
+def match(identity: Identity) -> Tuple[str, Optional[str]]:
+    """(SIGNED_IN, username) for an HS Finest account already linked to an HSF account; (CONFIRM, username)
+    when an HSF account with the same email exists but isn't linked yet; (SIGNUP, None) when there's none.
+
+    CONFIRM never links by itself. accounts.hsfinest.com's "email confirmed" is only as good as its settings
+    (Supabase marks every sign-up confirmed while "Confirm email" is off), so before an HS Finest account can
+    open someone's existing HSF account, HSF proves the inbox itself: start_connect emails a code."""
     from api import store
     from db import hsf_links
 
     linked = hsf_links.username_for(identity.user_id)
     if linked:
-        return linked
+        return SIGNED_IN, linked
     if not identity.email_verified:
-        # Without a confirmed address anyone could claim someone else's HSF account by email.
         raise HsfSignInError("Confirm your email address for your HS Finest account first (check your inbox), then sign in again.", 403)
     account = store.get_account(identity.email)
     if account is None:
-        return None
+        return SIGNUP, None
     if account.get("is_active") is False:
         raise HsfSignInError("This account is turned off. Contact support.", 403)
     username = str(account["username"]).strip().lower()
-    if not hsf_links.link(username, identity.user_id) and hsf_links.linked_id(username) != identity.user_id:
+    other = hsf_links.linked_id(username)
+    if other and other != identity.user_id:
+        raise HsfSignInError("This HSF account is already connected to a different HS Finest account.", 409)
+    return CONFIRM, username
+
+
+# ---- connecting an existing HSF account: a code emailed by HSF itself ----------------------------
+def start_connect(identity: Identity, username: str, settings) -> str:
+    """Email a one-time code to the HSF account's address and answer a connect ticket (signed, 15 minutes)
+    that names the account and the HS Finest user, for POST /v1/auth/hsf/connect."""
+    from db import hsf_connect_codes
+    from ui.email_utils import send_hsf_connect_code_email
+
+    try:
+        code = hsf_connect_codes.create_code(username, identity.user_id)
+    except RuntimeError as e:
+        raise HsfSignInError("The database is unavailable. Try again shortly.", 503) from e
+    if code is None:
+        raise HsfSignInError("We've already sent several codes to this address in the last hour. Use the newest one, "
+                             "or try again later.", 429)
+    if not send_hsf_connect_code_email(username, code, hsf_connect_codes.TTL_MINUTES):
+        raise HsfSignInError("Couldn't send the confirmation code right now. Try again shortly.", 503)
+    now = int(time.time())
+    return jwt.encode({"typ": "hsf_connect", "sub": identity.user_id, "email": identity.email, "usr": username,
+                       "iat": now, "exp": now + CONNECT_TTL_S, "iss": settings.issuer}, settings.jwt_secret, algorithm="HS256")
+
+
+def finish_connect(ticket: str, code: str, settings) -> str:
+    """Check the emailed code, then link the HS Finest user to the HSF account. Answers the username.
+    A wrong code can be retried (400); an expired ticket or a code that's used up can't (410)."""
+    from db import hsf_connect_codes, hsf_links
+
+    restart = "This confirmation has expired. Sign in with HS Finest again for a new code."
+    try:
+        claims = jwt.decode(ticket, settings.jwt_secret, algorithms=["HS256"], issuer=settings.issuer,
+                            options={"require": ["exp", "sub", "usr", "iss"]})
+    except jwt.PyJWTError as e:
+        raise HsfSignInError(restart, 410) from e
+    if claims.get("typ") != "hsf_connect":
+        raise HsfSignInError(restart, 410)
+    user_id, username = str(claims["sub"]), str(claims["usr"]).strip().lower()
+    try:
+        result = hsf_connect_codes.check_code(username, user_id, code)
+    except RuntimeError as e:
+        raise HsfSignInError("The database is unavailable. Try again shortly.", 503) from e
+    if result == hsf_connect_codes.WRONG:
+        raise HsfSignInError("That code isn't right. Check the newest email from HSFinest.com and try again.", 400)
+    if result != hsf_connect_codes.OK:
+        raise HsfSignInError(restart, 410)
+    if not hsf_links.link(username, user_id) and hsf_links.linked_id(username) != user_id:
         raise HsfSignInError("This HSF account is already connected to a different HS Finest account.", 409)
     hsf_links.mark_email_verified(username)
     return username
@@ -175,8 +233,7 @@ def read_ticket(ticket: str, settings) -> Identity:
 
 def create_account(identity: Identity) -> Dict[str, Any]:
     """A Starter account for someone who signed in with HS Finest; the email counts as confirmed.
-    Returns {"email", "trial_ends"}. Has no usable password: they sign in with HS Finest (or set one
-    with Forgot password)."""
+    Returns {"email", "trial_ends"}. Has no usable password: they sign in with HS Finest."""
     from api import account as acct
     from api import referrals
     from db import hsf_links, users
@@ -193,7 +250,8 @@ def create_account(identity: Identity) -> Dict[str, Any]:
         raise HsfSignInError("An HSF account with this email already exists.", 409) from e
     except RuntimeError as e:
         raise HsfSignInError("The database is unavailable. Try again shortly.", 503) from e
-    hsf_links.link(identity.email, identity.user_id)
+    if not hsf_links.link(identity.email, identity.user_id):
+        raise HsfSignInError("This HSF account is already connected to a different HS Finest account.", 409)
     hsf_links.mark_email_verified(identity.email)
     trial = referrals.start_new_trial(identity.email)
     return {"email": identity.email, "trial_ends": trial}

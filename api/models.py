@@ -880,8 +880,9 @@ class SignupResult(TokenPair):
 
 
 class HsfSignIn(BaseModel):
-    """POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account."""
-    status: Literal["signed_in", "needs_signup"]
+    """POST /v1/auth/hsf: signed in (a token pair), an existing HSF account to confirm with an emailed
+    code, or a new person who still needs an HSF account."""
+    status: Literal["signed_in", "confirm_email", "needs_signup"]
     email: str = Field(description="The HS Finest account's email")
     access_token: Optional[str] = None
     token_type: Literal["bearer"] = "bearer"
@@ -889,6 +890,8 @@ class HsfSignIn(BaseModel):
     refresh_token: Optional[str] = None
     signup_ticket: Optional[str] = Field(default=None, description=(
         "needs_signup only: pass to POST /v1/auth/hsf/signup with accept_terms within 15 minutes"))
+    connect_ticket: Optional[str] = Field(default=None, description=(
+        "confirm_email only: pass to POST /v1/auth/hsf/connect with the emailed code within 15 minutes"))
 
 
 class HsfSignupResult(TokenPair):

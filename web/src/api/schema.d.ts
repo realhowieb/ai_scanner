@@ -1374,10 +1374,32 @@ export interface paths {
         put?: never;
         /**
          * Hsf Sign In
-         * @description Finish "Sign in with HS Finest": swap the code (server to server, with HSF's client secret),
-         *     then sign in the linked or same-email account, or answer needs_signup with a ticket.
+         * @description Finish "Sign in with HS Finest": swap the code (server to server), then sign in the linked
+         *     account; for an existing HSF account that isn't linked yet, email it a code and answer
+         *     confirm_email with a connect ticket; for a new person, answer needs_signup with a ticket.
          */
         post: operations["hsf_sign_in_v1_auth_hsf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/hsf/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hsf Connect
+         * @description Connect an HS Finest account to an existing HSF account with the code HSF emailed to the
+         *     account's address (after POST /v1/auth/hsf answered confirm_email), then sign in.
+         */
+        post: operations["hsf_connect_v1_auth_hsf_connect_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7008,13 +7030,31 @@ export interface components {
              */
             redirect_uri: string;
         };
+        /** HsfConnectBody */
+        HsfConnectBody: {
+            /** Client */
+            client?: string | null;
+            /**
+             * Code
+             * @description The 6-digit code HSF emailed to the account's address
+             */
+            code: string;
+            /** Connect Ticket */
+            connect_ticket: string;
+        };
         /**
          * HsfSignIn
-         * @description POST /v1/auth/hsf: signed in (a token pair), or a new person who still needs an HSF account.
+         * @description POST /v1/auth/hsf: signed in (a token pair), an existing HSF account to confirm with an emailed
+         *     code, or a new person who still needs an HSF account.
          */
         HsfSignIn: {
             /** Access Token */
             access_token?: string | null;
+            /**
+             * Connect Ticket
+             * @description confirm_email only: pass to POST /v1/auth/hsf/connect with the emailed code within 15 minutes
+             */
+            connect_ticket?: string | null;
             /**
              * Email
              * @description The HS Finest account's email
@@ -7033,7 +7073,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "signed_in" | "needs_signup";
+            status: "signed_in" | "confirm_email" | "needs_signup";
             /**
              * Token Type
              * @default bearer
@@ -16977,6 +17017,13 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
+            /** @description Too many confirmation codes sent to this address this hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description accounts.hsfinest.com unreachable */
             502: {
                 headers: {
@@ -16984,12 +17031,73 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sign in with HS Finest isn't configured */
+            /** @description Sign in with HS Finest isn't configured, or the code email couldn't be sent */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    hsf_connect_v1_auth_hsf_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HsfConnectBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HsfSignIn"];
+                };
+            };
+            /** @description Wrong code (can be retried) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account is turned off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This HSF account is linked to a different HS Finest account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ticket expired, or the code was used, replaced or tried too often */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
             };
         };
     };
