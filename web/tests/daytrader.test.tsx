@@ -94,6 +94,8 @@ describe("Day Trader table", () => {
     expect(within(aaa).getByText("18.2")).toBeInTheDocument();
     expect(within(aaa).getByText("0.63")).toBeInTheDocument();       // ADR in dollars, not a percent
     expect(within(aaa).getByText("0.95 >")).toBeInTheDocument();     // today's range beats the ADR
+    expect(within(aaa).getByText("151%").closest(".adr-used")).toHaveClass("adr-past");   // ADR used, red band
+    expect(within(screen.getAllByRole("row")[2]!).getByText("48%").closest(".adr-used")).toHaveClass("adr-room");
     expect(within(screen.getAllByRole("row")[2]!).getByText("0.60 <")).toBeInTheDocument();
     expect(within(screen.getAllByRole("row")[3]!).getAllByText("—").length).toBeGreaterThanOrEqual(2);
     await u.click(screen.getByRole("button", { name: "ADX" }));
@@ -102,6 +104,23 @@ describe("Day Trader table", () => {
     expect(tickers()[0]).toBe("BBB");
     await u.click(screen.getByRole("button", { name: "DR" }));
     expect(tickers()[0]).toBe("AAA");
+    await u.click(screen.getByRole("button", { name: "ADR used" }));
+    expect(tickers()[0]).toBe("AAA");
+  });
+
+  it("filters by ADR used band and remembers it", () => {
+    type R = Parameters<typeof applyFilters>[0][number];
+    const rows = [
+      { ticker: "ROOM", dr_vs_adr: 0.5 }, { ticker: "NEAR", dr_vs_adr: 0.8 }, { ticker: "FULL", dr_vs_adr: 1.0 },
+      { ticker: "PAST", dr_vs_adr: 1.7 }, { ticker: "NONE", dr_vs_adr: null },
+    ] as unknown as R[];
+    const pick = (adr: "room" | "near" | "past") => applyFilters(rows, { ...NO_FILTERS, adr }).map((r) => r.ticker);
+    expect(pick("room")).toEqual(["ROOM"]);
+    expect(pick("near")).toEqual(["NEAR", "FULL"]);
+    expect(pick("past")).toEqual(["PAST"]);
+    expect(applyFilters(rows, NO_FILTERS)).toHaveLength(5);
+    expect(readPrefs(JSON.stringify({ filters: { adr: "past" } })).filters.adr).toBe("past");
+    expect(readPrefs(JSON.stringify({ filters: { adr: "huge" } })).filters.adr).toBe("any");
   });
 
   it("filters by volume and hides flagged quotes", () => {
@@ -448,7 +467,7 @@ describe("Day Trader sparklines", () => {
 describe("Moving now", () => {
   it("lists spotted stocks with when and where they were spotted, and checks them in the table", async () => {
     movingNow = { active: true, state: "open", as_of: new Date().toISOString(), session_date: "2026-11-19", spotted_count: 2, rule: "",
-      rows: [{ ticker: "UP", spotted_at: "2026-11-19T15:05:00Z", spotted_price: 10.3, spotted_chg_pct: 3.1, last: 10.82, chg_pct: 8.2, since_spotted_pct: 5.05, volume_pace: 3.4 },
+      rows: [{ ticker: "UP", spotted_at: "2026-11-19T15:05:00Z", spotted_price: 10.3, spotted_chg_pct: 3.1, last: 10.82, chg_pct: 8.2, since_spotted_pct: 5.05, volume_pace: 3.4, adr: 0.5, adr_used_pct: 124, spotted_adr_used_pct: 62 },
              { ticker: "ALSO", spotted_at: "2026-11-19T15:30:00Z", spotted_price: 20, spotted_chg_pct: 3.0, last: null, chg_pct: null, since_spotted_pct: null, volume_pace: 2.1 }] };
     const u = userEvent.setup();
     render(<SessionProvider initialMe={me("pro")}><DayTraderView /></SessionProvider>);
@@ -457,6 +476,10 @@ describe("Moving now", () => {
     expect(within(card).getByText(/spotted 10:05 AM ET at/)).toBeInTheDocument();
     expect(within(card).getByText("+5.05% since")).toBeInTheDocument();
     expect(within(card).getByText("3.4x vol")).toBeInTheDocument();
+    const adr = within(card).getByTestId("mn-adr-used");                // ADR used now and when spotted
+    expect(within(adr).getByText("124%").closest(".adr-used")).toHaveClass("adr-past");
+    expect(within(adr).getByText("62%").closest(".adr-used")).toHaveClass("adr-room");
+    expect(within(card).getAllByTestId("mn-adr-used")).toHaveLength(1);  // nothing shown without ADR
     await u.click(within(card).getByRole("button", { name: "Check these in the table" }));
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => new URL((c[0] as Request).url).searchParams.get("symbols") === "UP,ALSO")).toBe(true));
   });
