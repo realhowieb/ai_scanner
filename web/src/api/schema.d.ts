@@ -6061,7 +6061,15 @@ export interface components {
         };
         /** DayTraderRow */
         DayTraderRow: {
-            /** Adx */
+            /**
+             * Adr Pct
+             * @description ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day
+             */
+            adr_pct?: number | null;
+            /**
+             * Adx
+             * @description ADX (14, daily): trend strength 0-100; above 25 = strong trend
+             */
             adx?: number | null;
             /** Change Dollar */
             change_dollar?: number | null;

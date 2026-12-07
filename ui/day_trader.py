@@ -40,6 +40,7 @@ DAY_TRADER_TABLE_COLUMNS = [
     "Change $",
     "Gap %",
     "ADX",
+    "ADR %",
     "VWAP",
     "vs VWAP",
     "RVOL",
@@ -868,6 +869,7 @@ def _render_table(
             "chg_pct": "Chg %",
             "gap_pct": "Gap %",
             "adx": "ADX",
+            "adr_pct": "ADR %",
             "vwap": "VWAP",
             "vs_vwap_pct": "vs VWAP",
             "volume": "Volume",
@@ -1057,7 +1059,7 @@ def _styled(df, moved_now: set):
             fmt[col] = _pct
     if "vs VWAP" in df.columns:
         fmt["vs VWAP"] = _vwap_distance
-    for col in ("ATR %", "Range %", "%B"):
+    for col in ("ATR %", "ADR %", "Range %", "%B"):
         if col in df.columns:
             fmt[col] = _pct_pos
     for col in ("Open", "Last", "VWAP"):

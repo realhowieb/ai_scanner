@@ -177,6 +177,7 @@ class DayTraderFormattingTests(unittest.TestCase):
                 "Change $",
                 "Gap %",
                 "ADX",
+                "ADR %",
                 "VWAP",
                 "vs VWAP",
                 "RVOL",
@@ -202,6 +203,7 @@ class DayTraderFormattingTests(unittest.TestCase):
 
         self.assertEqual(list(shaped.columns), DAY_TRADER_TABLE_COLUMNS)
         self.assertTrue(pd.isna(shaped.loc[0, "ADX"]))
+        self.assertTrue(pd.isna(shaped.loc[0, "ADR %"]))
         self.assertEqual(shaped.loc[0, "SuperTrend (13,2)"], "—")
         self.assertTrue(pd.isna(shaped.loc[0, "EWO"]))
 
@@ -516,6 +518,8 @@ class RangeMetricsTests(unittest.TestCase):
         self.assertIn("supertrend_direction", m)
         self.assertIn("ewo", m)
         self.assertIsNotNone(m["adx"])
+        self.assertAlmostEqual(m["adr_pct"], 2.02, places=2)  # High 1.01x, Low 0.99x
+        self.assertEqual(m["adr_period"], 20)
         self.assertIn(m["supertrend_direction"], ("green", "red"))
         self.assertIsNotNone(m["ewo"])
         self.assertIsNotNone(m["ewo_pct"])
