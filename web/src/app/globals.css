@@ -1634,3 +1634,11 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 /* HS Finest sign-in first (login and signup) */
 .hsf-signin { min-height: 46px; font-size: 15px; }
 .hsf-migrate { font-size: 13px; }
+
+/* ADR used (Day Trader, Moving now): today's range vs the 14-day ADR. */
+.adr-used { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.adr-bar { width: 40px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; }
+.adr-bar i { display: block; height: 100%; background: currentColor; }
+.adr-room { color: var(--up); }
+.adr-near { color: var(--amber); }
+.adr-past { color: var(--down); }

@@ -8032,6 +8032,16 @@ export interface components {
         /** MovingNowRow */
         MovingNowRow: {
             /**
+             * Adr
+             * @description 14-day average daily range in dollars: mean(High - Low)
+             */
+            adr?: number | null;
+            /**
+             * Adr Used Pct
+             * @description ADR used: today's range (High - Low) as a percent of the 14-day ADR now. Under 80 = room to move, 80-100 = near a full day's range, over 100 = an unusually wide day
+             */
+            adr_used_pct?: number | null;
+            /**
              * Chg Pct
              * @description Today's Chg % vs yesterday's close now
              */
@@ -8046,6 +8056,11 @@ export interface components {
              * @description Move since first spotted, percent
              */
             since_spotted_pct?: number | null;
+            /**
+             * Spotted Adr Used Pct
+             * @description ADR used when first spotted, percent
+             */
+            spotted_adr_used_pct?: number | null;
             /**
              * Spotted At
              * @description When HSF first spotted the stock today (ISO time)

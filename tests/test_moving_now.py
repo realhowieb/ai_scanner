@@ -71,6 +71,26 @@ class DailyStatsTests(unittest.TestCase):
         self.assertIsNone(got["B"])                                        # too little history
 
 
+class AdrUsedTests(unittest.TestCase):
+    def test_adr_is_the_mean_range_of_the_last_14_sessions(self):
+        bars = [{"h": 10.0 + d, "l": 10.0, "v": 1, "c": 10.0} for d in range(1, 21)]   # ranges 1..20
+        self.assertAlmostEqual(mn.average_daily_range(bars), sum(range(7, 21)) / 14)
+        self.assertIsNone(mn.average_daily_range(bars[:9]))                          # under 10 sessions
+        self.assertIsNone(mn.average_daily_range([{"v": 1}] * 14))                   # no high/low
+
+    def test_adr_used_is_todays_range_over_adr(self):
+        self.assertEqual(mn.adr_used(4.5, 6.0), 75.0)
+        self.assertEqual(mn.adr_used(9.0, 6.0), 150.0)
+        self.assertIsNone(mn.adr_used(None, 6.0))
+        self.assertIsNone(mn.adr_used(4.5, 0))
+
+    def test_fetch_stats_adds_adr(self):
+        bars = [{"t": f"2026-10-{d:02d}T04:00:00Z", "v": 1000, "c": 10.0, "h": 11.0, "l": 9.0} for d in range(1, 31)]
+        with mock.patch("data.price_alpaca.fetch_minute_bars_multi", return_value={"A": bars}):
+            got = mn._fetch_stats(["A"], THU)
+        self.assertAlmostEqual(got["A"][2], 2.0)
+
+
 class SpottedTests(unittest.TestCase):
     def setUp(self):
         self.store = {}
@@ -106,6 +126,24 @@ class SpottedTests(unittest.TestCase):
         self.assertEqual((r["ticker"], r["spotted_price"], r["last"]), ("UP", 103.0, 108.15))
         self.assertAlmostEqual(r["since_spotted_pct"], 5.0)
         self.assertGreater(r["volume_pace"], 2.0)                          # live pace, not the pace when spotted
+        self.assertIsNone(r["adr_used_pct"])                               # these stats carry no ADR
+
+    def test_adr_used_when_spotted_and_now(self):
+        mn._stats_day, mn._stats = THU, {"UP": (1_300_000, 130e6, 4.0)}
+        self.addCleanup(lambda: setattr(mn, "_stats_day", None))
+        mn.refresh(AT_1030, rows=[{**row("UP", 3.0, 400_000), "day_range": 3.0}], state="open")
+        self.assertEqual(mn.spotted(THU)["UP"]["adr_used"], 75.0)
+
+        from api.today import _cache
+
+        _cache.clear()
+        self.addCleanup(_cache.clear)
+        mn._stats_day = None                                               # e.g. after a deploy: ADR comes from the sighting
+        later = [{**row("UP", 8.0, 2_000_000, last=108.0), "day_range": 5.0}]
+        with mock.patch("api.market.dt_universe_rows", return_value=later), \
+                mock.patch("ui.day_trader.market_state", return_value="open"):
+            r = mn.moving_now(now=AT_1100)["rows"][0]
+        self.assertEqual((r["adr"], r["spotted_adr_used_pct"], r["adr_used_pct"]), (4.0, 75.0, 125.0))
 
 
 class WithSpottedTests(unittest.TestCase):
