@@ -86,12 +86,13 @@ export const FLAG_HELP: Record<string, string> = {
   "Stale quote": "No trade in several days.",
 };
 
-/** DR (today's dollar range) against the 14-day ADR: "> 2.10" when today has moved more than usual. */
+/** DR (today's dollar range) against the 14-day ADR, read left to right with the ADR column after it:
+ * "2.10 >" when today has moved more than usual. */
 export function drLabel(r: { day_range?: number | null; adr?: number | null }): string {
   if (r.day_range == null || !Number.isFinite(r.day_range)) return "—";
   if (!r.adr) return num(r.day_range, 2);
   const sign = r.day_range > r.adr ? ">" : r.day_range < r.adr ? "<" : "=";
-  return `${sign} ${num(r.day_range, 2)}`;
+  return `${num(r.day_range, 2)} ${sign}`;
 }
 const drTone = (r: Row) => (r.dr_vs_adr == null ? "" : r.dr_vs_adr > 1 ? "up" : "");
 
@@ -105,8 +106,8 @@ const COLS: { key: SortKey; label: string; narrow?: boolean; get: (r: Row) => nu
   { key: "gap", label: "Gap %", narrow: true, get: (r) => r.gap_pct },
   { key: "vwap", label: "vs VWAP", narrow: true, get: (r) => r.vs_vwap_pct },
   { key: "adx", label: "ADX", get: (r) => r.adx },
-  { key: "adr", label: "ADR", get: (r) => r.adr },
   { key: "dr", label: "DR", get: (r) => r.dr_vs_adr },
+  { key: "adr", label: "ADR", get: (r) => r.adr },
   { key: "rvol", label: "RVOL", get: (r) => r.rvol },
   { key: "volume", label: "Volume", narrow: true, get: (r) => r.volume },
 ];
@@ -145,7 +146,7 @@ function EarningsTag({ r }: { r: Row }) {
 // Saved on this device so the page opens the way you left it.
 const PREFS_KEY = "hsf.dayTrader.v1";
 type Prefs = { source: Source; listId: number | null; custom: string[]; filters: Filters; sort: { key: SortKey; desc: boolean } };
-const SORT_KEYS: SortKey[] = ["score", "ticker", "last", "chg", "spy", "gap", "vwap", "adx", "adr", "dr", "rvol", "volume"];
+const SORT_KEYS: SortKey[] = ["score", "ticker", "last", "chg", "spy", "gap", "vwap", "adx", "dr", "adr", "rvol", "volume"];
 export const DEFAULT_PREFS: Prefs = { source: "movers", listId: null, custom: [], filters: NO_FILTERS, sort: { key: "score", desc: true } };
 /** Saved prefs, checked field by field; anything unknown or malformed falls back to the default. */
 export function readPrefs(raw: string | null): Prefs {
@@ -602,7 +603,7 @@ function Live() {
         : narrow ? (
           <section ref={listRef} className={`dt-cards${switching ? " dim" : ""}`} aria-label="Day Trader symbols">
             <div className="chips" role="group" aria-label="Sort by">
-              {(["score", "chg", "spy", "adx", "adr", "dr", "rvol", "volume"] as const).map((k) => (
+              {(["score", "chg", "spy", "adx", "dr", "adr", "rvol", "volume"] as const).map((k) => (
                 <button key={k} type="button" className="chip" aria-pressed={sort.key === k} onClick={() => sortBy(k)}>
                   {COLS.find((c) => c.key === k)!.label}{sort.key === k ? (sort.desc ? " ↓" : " ↑") : ""}
                 </button>
@@ -625,8 +626,8 @@ function Live() {
                   <div><dt>Gap</dt><dd className="mono">{pct(r.gap_pct)}</dd></div>
                   <div><dt>vs VWAP</dt><dd className={`mono ${tone(r.vs_vwap_pct)}`}>{pct(r.vs_vwap_pct)}</dd></div>
                   <div><dt>ADX</dt><dd className="mono">{num(r.adx)}</dd></div>
-                  <div><dt>ADR</dt><dd className="mono">{num(r.adr, 2)}</dd></div>
                   <div><dt>DR</dt><dd className={`mono ${drTone(r)}`}>{drLabel(r)}</dd></div>
+                  <div><dt>ADR</dt><dd className="mono">{num(r.adr, 2)}</dd></div>
                   <div><dt>RVOL</dt><dd className="mono">{num(r.rvol)}</dd></div>
                   <div><dt>Volume</dt><dd className="mono">{compact(r.volume)}</dd></div>
                 </dl>
@@ -670,8 +671,8 @@ function Live() {
                         <td className="num mono hide-narrow">{pct(r.gap_pct)}</td>
                         <td className={`num mono hide-narrow ${tone(r.vs_vwap_pct)}`}>{pct(r.vs_vwap_pct)}</td>
                         <td className="num mono">{num(r.adx)}</td>
-                        <td className="num mono">{num(r.adr, 2)}</td>
                         <td className={`num mono ${drTone(r)}`} title={r.dr_vs_adr == null ? undefined : `Today's range is ${r.dr_vs_adr.toFixed(2)}× the 14-day ADR`}>{drLabel(r)}</td>
+                        <td className="num mono">{num(r.adr, 2)}</td>
                         <td className="num mono">{num(r.rvol)}</td>
                         <td className="num mono hide-narrow">{compact(r.volume)}</td>
                         <td className="hide-narrow"><Sparkline points={series[r.ticker]} ticker={r.ticker} /></td>

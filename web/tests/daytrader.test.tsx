@@ -93,8 +93,8 @@ describe("Day Trader table", () => {
     const aaa = screen.getAllByRole("row")[1]!;
     expect(within(aaa).getByText("18.2")).toBeInTheDocument();
     expect(within(aaa).getByText("0.63")).toBeInTheDocument();       // ADR in dollars, not a percent
-    expect(within(aaa).getByText("> 0.95")).toBeInTheDocument();     // today's range beats the ADR
-    expect(within(screen.getAllByRole("row")[2]!).getByText("< 0.60")).toBeInTheDocument();
+    expect(within(aaa).getByText("0.95 >")).toBeInTheDocument();     // today's range beats the ADR
+    expect(within(screen.getAllByRole("row")[2]!).getByText("0.60 <")).toBeInTheDocument();
     expect(within(screen.getAllByRole("row")[3]!).getAllByText("—").length).toBeGreaterThanOrEqual(2);
     await u.click(screen.getByRole("button", { name: "ADX" }));
     expect(tickers()[0]).toBe("BBB");

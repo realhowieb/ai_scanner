@@ -161,8 +161,8 @@ class DayTraderFormattingTests(unittest.TestCase):
     def test_dr_display(self):
         from ui.day_trader import dr_display
 
-        self.assertEqual(dr_display(2.1, 1.84), "> 2.10")
-        self.assertEqual(dr_display(0.95, 1.84), "< 0.95")
+        self.assertEqual(dr_display(2.1, 1.84), "2.10 >")
+        self.assertEqual(dr_display(0.95, 1.84), "0.95 <")
         self.assertEqual(dr_display(None, 1.84), "—")
         self.assertEqual(dr_display(1.5, None), "1.50")
 
@@ -197,8 +197,8 @@ class DayTraderFormattingTests(unittest.TestCase):
                 "Change $",
                 "Gap %",
                 "ADX",
-                "ADR",
                 "DR",
+                "ADR",
                 "VWAP",
                 "vs VWAP",
                 "RVOL",
