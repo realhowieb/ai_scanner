@@ -77,6 +77,29 @@ describe("Day Trader table", () => {
     expect(screen.getByText("Above VWAP (+1.20%)")).toBeInTheDocument();
   });
 
+  it("shows ADX and ADR % as numbers and sorts by them", async () => {
+    const withTrend = [
+      row({ ticker: "AAA", day_trade_score: 60, last: 10, chg_pct: 1, rvol: 1.2, volume: 1e6, adx: 18.24, adr_pct: 6.31 }),
+      row({ ticker: "BBB", day_trade_score: 50, last: 20, chg_pct: 2, rvol: 1.1, volume: 1e6, adx: 41.06, adr_pct: 2.5 }),
+      row({ ticker: "CCC", day_trade_score: 40, last: 30, chg_pct: 3, rvol: 1.0, volume: 1e6 }),
+    ];
+    fetchMock.mockImplementation(async (req: Request) => {
+      if (new URL(req.url).pathname.endsWith("/sparklines")) return jsonResponse({ checked: [], series: {} });
+      return jsonResponse({ state: "open", source: "movers", symbols: withTrend.map((r) => r.ticker), missing: 0, as_of: new Date().toISOString(), rows: withTrend });
+    });
+    const u = userEvent.setup();
+    render(<SessionProvider initialMe={me("pro")}><DayTraderView /></SessionProvider>);
+    await waitFor(() => expect(tickers()).toHaveLength(3));
+    const aaa = screen.getAllByRole("row")[1]!;
+    expect(within(aaa).getByText("18.2")).toBeInTheDocument();
+    expect(within(aaa).getByText("6.3%")).toBeInTheDocument();       // a size, not "+6.3%"
+    expect(within(screen.getAllByRole("row")[3]!).getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    await u.click(screen.getByRole("button", { name: "ADX" }));
+    expect(tickers()[0]).toBe("BBB");
+    await u.click(screen.getByRole("button", { name: "ADR %" }));
+    expect(tickers()[0]).toBe("AAA");
+  });
+
   it("filters by volume and hides flagged quotes", () => {
     type R = Parameters<typeof applyFilters>[0][number];
     const rows = ROWS as unknown as R[];

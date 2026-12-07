@@ -70,8 +70,9 @@ describe("Market Brief", () => {
     expect(within(sectors).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByText("PreBreakout is part of Premium")).toBeInTheDocument();
     expect(screen.getByText("The 7-day earnings calendar is part of Pro")).toBeInTheDocument();
-    // No Pro calls on Free; the locked earnings card asks only for its free preview.
-    expect(urls().map((u) => u.pathname)).toEqual(["/api/hsf/v1/brief", "/api/hsf/v1/previews/earnings"]);
+    // No Pro calls on Free; the locked earnings card asks only for its free preview (fetched after it mounts,
+    // so wait for it: on a slow runner the check could run before the preview request went out).
+    await waitFor(() => expect(urls().map((u) => u.pathname)).toEqual(["/api/hsf/v1/brief", "/api/hsf/v1/previews/earnings"]));
     expect(screen.queryByRole("region", { name: "AI market narrative" })).not.toBeInTheDocument();
   });
 
