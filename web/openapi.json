@@ -6078,7 +6078,7 @@
    "DayTraderRow": {
     "additionalProperties": true,
     "properties": {
-     "adr_pct": {
+     "adr": {
       "anyOf": [
        {
         "type": "number"
@@ -6087,8 +6087,8 @@
         "type": "null"
        }
       ],
-      "description": "ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day",
-      "title": "Adr Pct"
+      "description": "ADR, 14-day average daily range in dollars: mean(High - Low) over the last 14 completed sessions",
+      "title": "Adr"
      },
      "adx": {
       "anyOf": [
@@ -6136,6 +6136,18 @@
       "description": "Regular-session close (today's bar)",
       "title": "Close Today"
      },
+     "day_range": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DR: today's range in dollars (High - Low); null pre-market, when today's bar hasn't started",
+      "title": "Day Range"
+     },
      "day_trade_score": {
       "anyOf": [
        {
@@ -6147,6 +6159,18 @@
       ],
       "description": "DT score 0-100: setup strength and signal agreement (null with too little evidence). Off hours it scores the completed session.",
       "title": "Day Trade Score"
+     },
+     "dr_vs_adr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "DR / ADR: above 1 means today has already moved more than the 14-day average",
+      "title": "Dr Vs Adr"
      },
      "dt_conflicts": {
       "default": [],

@@ -57,7 +57,7 @@ def select_columns(frame: pd.DataFrame, preferred: Iterable[str]) -> pd.DataFram
 
 DAY_TRADER_SHOWCASE_COLUMNS = (
     "Ticker", "Last", "Change $", "Gap %", "Direction", "DT Score", "Setup",
-    "ADX", "ADR %", "vs VWAP", "RVOL", "SuperTrend (13,2)", "EWO", "Volume (M)",
+    "ADX", "ADR", "DR", "vs VWAP", "RVOL", "SuperTrend (13,2)", "EWO", "Volume (M)",
     "Volume (IEX M)",
 )
 

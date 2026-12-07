@@ -40,7 +40,8 @@ DAY_TRADER_TABLE_COLUMNS = [
     "Change $",
     "Gap %",
     "ADX",
-    "ADR %",
+    "ADR",
+    "DR",
     "VWAP",
     "vs VWAP",
     "RVOL",
@@ -54,6 +55,16 @@ DAY_TRADER_TABLE_COLUMNS = [
 
 
 # ------------------------------ pure helpers -------------------------------
+
+
+def dr_display(day_range: Optional[float], adr: Optional[float]) -> str:
+    """Today's dollar range against the 14-day ADR: "> 2.10", "< 0.95", or "—"."""
+    if day_range is None:
+        return "—"
+    if not adr:
+        return f"{day_range:.2f}"
+    sign = ">" if day_range > adr else "<" if day_range < adr else "="
+    return f"{sign} {day_range:.2f}"
 
 
 def market_state(
@@ -218,7 +229,7 @@ def _ensure_day_trader_table_columns_for(df, columns):
     if pd is None:
         return df
     out = df.copy()
-    text_cols = {"Ticker", "SuperTrend (13,2)"}
+    text_cols = {"Ticker", "SuperTrend (13,2)", "DR"}
     for col in columns:
         if col not in out.columns:
             out[col] = "—" if col in text_cols else float("nan")
@@ -869,7 +880,7 @@ def _render_table(
             "chg_pct": "Chg %",
             "gap_pct": "Gap %",
             "adx": "ADX",
-            "adr_pct": "ADR %",
+            "adr": "ADR",
             "vwap": "VWAP",
             "vs_vwap_pct": "vs VWAP",
             "volume": "Volume",
@@ -888,6 +899,9 @@ def _render_table(
         df["20d B/O"] = df["donchian_breakout"].apply(
             lambda v: "🔼 high" if v == "up" else ("🔽 low" if v == "down" else "—")
         )
+    # DR: today's dollar range marked > or < the 14-day ADR, as a display string so a
+    # missing value shows "—" (see the AH % note below).
+    df["DR"] = [dr_display(r.get("day_range"), r.get("adr")) for r in rows]
     if "bb_squeeze" in df.columns:
         df["Squeeze"] = df["bb_squeeze"].apply(lambda v: "🎯" if bool(v) else "—")
     # Run 32 — deterministic signal intelligence (Direction / DT Score / Setup),
@@ -1018,6 +1032,9 @@ def _styled(df, moved_now: set):
     def _one_decimal(v):
         return "—" if _missing(v) else f"{float(v):.1f}"
 
+    def _two_decimals(v):  # ADR: dollars, shown as a plain number
+        return "—" if _missing(v) else f"{float(v):.2f}"
+
     def vwap_heat(val):
         # Diverging heat: green above VWAP, red below, intensity by magnitude,
         # neutral at 0 (midpoint stays uncolored per the diverging rule).
@@ -1059,7 +1076,7 @@ def _styled(df, moved_now: set):
             fmt[col] = _pct
     if "vs VWAP" in df.columns:
         fmt["vs VWAP"] = _vwap_distance
-    for col in ("ATR %", "ADR %", "Range %", "%B"):
+    for col in ("ATR %", "Range %", "%B"):
         if col in df.columns:
             fmt[col] = _pct_pos
     for col in ("Open", "Last", "VWAP"):
@@ -1069,6 +1086,8 @@ def _styled(df, moved_now: set):
         fmt["Change $"] = _signed_dollar
     if "ADX" in df.columns:
         fmt["ADX"] = _one_decimal
+    if "ADR" in df.columns:
+        fmt["ADR"] = _two_decimals
     if "RVOL" in df.columns:
         fmt["RVOL"] = _rvol
     for col in ("Volume (M)", "Volume (IEX M)"):

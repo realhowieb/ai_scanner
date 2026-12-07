@@ -433,6 +433,18 @@ def fetch_ema_crosses(symbols: List[str]) -> Dict[str, str]:
     return _per_symbol_cached(("ema_cross",), symbols, fetch)
 
 
+def _is_today_bar(stamp) -> bool:
+    """True when a daily bar's date is today in New York (an in-progress session)."""
+    try:
+        import pandas as pd
+
+        ts = pd.Timestamp(stamp)
+        ts = ts.tz_convert("America/New_York") if ts.tzinfo else ts
+        return ts.date() >= pd.Timestamp.now(tz="America/New_York").date()
+    except Exception:
+        return False
+
+
 def _range_metrics(frame) -> Optional[Dict[str, Any]]:
     """Daily technical enrichments for the display-sized Day Trader table."""
     try:
@@ -486,17 +498,20 @@ def _range_metrics(frame) -> Optional[Dict[str, Any]]:
         except Exception:
             adx_val = None
 
-        # ADR %: average daily range over the last 20 bars, (High / Low - 1) x 100.
+        # ADR: 14-day average daily range in dollars, mean(High - Low) over the last 14
+        # completed sessions (today's in-progress bar, if the frame has one, is left out).
         try:
             hi = pd.to_numeric(frame["High"], errors="coerce")
             lo = pd.to_numeric(frame["Low"], errors="coerce")
-            day_range = ((hi / lo.where(lo > 0)) - 1.0) * 100.0
-            day_range = day_range.dropna().tail(20)
-            adr_pct = float(day_range.mean()) if len(day_range) >= 10 else None
-            if adr_pct is not None and adr_pct != adr_pct:
-                adr_pct = None
+            day_range = (hi - lo).dropna()
+            if len(day_range) and _is_today_bar(frame.index[-1]):
+                day_range = day_range.iloc[:-1]
+            day_range = day_range.tail(14)
+            adr_val = float(day_range.mean()) if len(day_range) >= 10 else None
+            if adr_val is not None and not adr_val == adr_val:
+                adr_val = None
         except Exception:
-            adr_pct = None
+            adr_val = None
 
         try:
             st_frame = supertrend(frame, 13, 2.0)
@@ -525,8 +540,8 @@ def _range_metrics(frame) -> Optional[Dict[str, Any]]:
             "bb_pctb": round(pctb) if pctb is not None else None,
             "bb_squeeze": squeeze,
             "adx": round(adx_val, 1) if adx_val is not None else None,
-            "adr_pct": round(adr_pct, 2) if adr_pct is not None else None,
-            "adr_period": 20,
+            "adr": round(adr_val, 2) if adr_val is not None else None,
+            "adr_period": 14,
             "adx_period": 14,
             "adx_timeframe": "1d",
             "adx_source": indicator_source,
@@ -945,6 +960,13 @@ def build_day_trader_metrics(
                         "previous_close_timeframe": "last_regular_session_daily_bar",
                         "vwap_timeframe": "premarket_1min_bars", "vwap_formula": "sum(c*v)/sum(v) since 04:00 ET",
                         "volume_timeframe": "premarket_1min_bars_since_0400_et"})
+        # DR: today's dollar range (High - Low) and how it compares with the 14-day ADR.
+        # Pre-market the daily bar is yesterday's, so there is no range for today yet.
+        dh, dl = _sf(daily_bar.get("h")), _sf(daily_bar.get("l"))
+        day_range = (dh - dl) if (not premarket and dh is not None and dl is not None and dh >= dl) else None
+        adr_now = row.get("adr")
+        row["day_range"] = round(day_range, 2) if day_range is not None else None
+        row["dr_vs_adr"] = round(day_range / adr_now, 2) if (day_range is not None and adr_now) else None
         row.update(calculate_day_trader_row_audit(row))
         rows.append(row)
 
