@@ -215,6 +215,20 @@ await step("Day Trader fills pre-market Waiting rows with last night's move", as
     waiting ? `${waiting} waiting, ${filled} with AH/Yest.${note ? ", quotes-start note" : ""}` : "no Waiting rows right now");
 });
 
+await step("Day Trader shows ADR used (today's range vs the 14-day ADR)", async () => {
+  // ADR used column on the table (cards on a phone); blank before the open, colored by band once today has a range.
+  await page.goto(`${BASE}/day-trader`);
+  await page.locator(".dt-table, .dt-cards, .empty").first().waitFor({ timeout: 60_000 });
+  const table = await page.locator(".dt-table").count();
+  const header = table ? await page.getByRole("columnheader", { name: /ADR used/ }).count() : 0;
+  const banded = await page.locator(".dt-table .adr-used.adr-room, .dt-table .adr-used.adr-near, .dt-table .adr-used.adr-past").count();
+  const filter = await page.getByLabel("ADR used").count();
+  await page.goto(`${BASE}/scanner`);
+  await page.locator("table .tk").first().waitFor();
+  check("Day Trader shows ADR used (today's range vs the 14-day ADR)", !table || (header > 0 && filter > 0),
+    table ? `ADR used header ${header}, filter ${filter}, ${banded} rows banded` : "no rows right now");
+});
+
 await step("Day Trader shows Moving now (stocks spotted as a move starts)", async () => {
   // /v1/day-trader/moving-now; titled "Spotted today" outside spotting hours. Empty lists show the rule.
   await page.goto(`${BASE}/day-trader`);

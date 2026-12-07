@@ -36,6 +36,8 @@ LOOKBACK = 20
 REFRESH_TTL_S = 120
 SPOTTED_TTL_S = 36 * 3600
 STATS_CHUNK = 200
+ADR_DAYS = 14                # ADR: mean(High - Low) over the 14 sessions before today
+ADR_MIN_DAYS = 10
 
 RULE_TEXT = ("Spotted the first time today (from 9:40 AM ET) a stock trades 3%+ above yesterday's close "
              "on at least 2x its usual volume for the time of day.")
@@ -96,8 +98,9 @@ def candidates(rows: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def _fetch_stats(symbols: Sequence[str], day: dt.date) -> Dict[str, Optional[tuple]]:
-    """{sym: (avg_volume, avg_dollar_volume)} over the LOOKBACK sessions before `day`; None
-    when there's too little history. Daily bars in chunks, reduced as they arrive."""
+    """{sym: (avg_volume, avg_dollar_volume, adr)} over the LOOKBACK sessions before `day`
+    (adr: 14-day average daily range in dollars, None with under 10 sessions); None when
+    there's too little history. Daily bars in chunks, reduced as they arrive."""
     from data.price_alpaca import fetch_minute_bars_multi
 
     start = (day - dt.timedelta(days=LOOKBACK * 2 + 10)).isoformat()
@@ -113,8 +116,36 @@ def _fetch_stats(symbols: Sequence[str], day: dt.date) -> Dict[str, Optional[tup
             if len(vols) < LOOKBACK // 2:
                 out[s] = None
                 continue
-            out[s] = (sum(v for v, _ in vols) / len(vols), sum(v * c for v, c in vols) / len(vols))
+            out[s] = (sum(v for v, _ in vols) / len(vols), sum(v * c for v, c in vols) / len(vols),
+                      average_daily_range(bars))
     return out
+
+
+def average_daily_range(bars: Sequence[Dict[str, Any]]) -> Optional[float]:
+    """Mean(High - Low) over the last ADR_DAYS daily bars, the same ADR Day Trader shows;
+    None with fewer than ADR_MIN_DAYS usable bars."""
+    ranges = []
+    for b in list(bars)[-ADR_DAYS:]:
+        h, low = _num(b.get("h")), _num(b.get("l"))
+        if h is not None and low is not None and h >= low:
+            ranges.append(h - low)
+    if len(ranges) < ADR_MIN_DAYS:
+        return None
+    adr = sum(ranges) / len(ranges)
+    return adr if adr > 0 else None
+
+
+def adr_used(day_range: Any, adr: Any) -> Optional[float]:
+    """Today's range as a percent of the 14-day ADR (75.0 = three quarters of a normal
+    day's range used). None when either is missing."""
+    r, a = _num(day_range), _num(adr)
+    if r is None or a is None or r < 0 or a <= 0:
+        return None
+    return round(r / a * 100.0, 1)
+
+
+def _stat_adr(st: Optional[tuple]) -> Optional[float]:
+    return st[2] if st and len(st) > 2 else None
 
 
 def daily_stats(symbols: Sequence[str], day: dt.date, fetch=None) -> Dict[str, Optional[tuple]]:
@@ -144,7 +175,7 @@ def triggered(rows: Iterable[Dict[str, Any]], stats: Dict[str, Optional[tuple]],
             continue
         pace = volume_pace(r.get("volume"), st[0], now)
         if pace is not None and pace >= MIN_VOLUME_PACE:
-            out.append({**r, "volume_pace": pace})
+            out.append({**r, "volume_pace": pace, "adr": _stat_adr(st)})
     return out
 
 
@@ -165,7 +196,9 @@ def record(day: dt.date, hits: Sequence[Dict[str, Any]], now: dt.datetime) -> Di
 
     seen = spotted(day)
     new = {h["ticker"]: {"at": now.isoformat(), "price": round(float(h["last"]), 4),
-                         "chg_pct": _num(h.get("chg_pct")), "pace": round(float(h["volume_pace"]), 2)}
+                         "chg_pct": _num(h.get("chg_pct")), "pace": round(float(h["volume_pace"]), 2),
+                         "adr": round(h["adr"], 4) if _num(h.get("adr")) else None,
+                         "adr_used": adr_used(h.get("day_range"), h.get("adr"))}
            for h in hits if h["ticker"] not in seen}
     if new:
         seen = {**seen, **new}
@@ -230,11 +263,15 @@ def moving_now(limit: int = 10, now: Optional[dt.datetime] = None) -> Dict[str, 
         pace = volume_pace(r.get("volume"), st[0], now) if (st and r) else None
         if pace is None:
             pace = _num(s.get("pace"))
+        adr = _stat_adr(st) or _num(s.get("adr"))
         rows.append({"ticker": t, "spotted_at": s.get("at"), "spotted_price": _num(s.get("price")),
                      "spotted_chg_pct": _num(s.get("chg_pct")), "last": last, "chg_pct": _num(r.get("chg_pct")),
                      "since_spotted_pct": (round((last / float(s["price"]) - 1) * 100, 2)
                                            if last and _num(s.get("price")) else None),
-                     "volume_pace": round(pace, 2) if pace is not None else None})
+                     "volume_pace": round(pace, 2) if pace is not None else None,
+                     "adr": round(adr, 2) if adr else None,
+                     "adr_used_pct": adr_used(r.get("day_range"), adr) if r else None,
+                     "spotted_adr_used_pct": _num(s.get("adr_used"))})
     rows.sort(key=lambda x: -(x["volume_pace"] or 0))
     return {"active": spotting_open(now, state), "state": state, "as_of": now, "session_date": day.isoformat(),
             "spotted_count": len(rows), "rule": RULE_TEXT, "rows": rows[:limit]}

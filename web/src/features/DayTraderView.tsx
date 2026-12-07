@@ -13,6 +13,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { api, unwrap } from "@/api/client";
 import type { Schemas } from "@/api/client";
 import { Card, Empty, ErrorState, Locked, Pill, Skeleton, TickerLink } from "@/components/ui";
+import { ADR_BANDS, AdrUsed, type AdrBand, adrBand } from "@/components/AdrUsed";
 import { PriceAlertButton } from "@/features/PriceAlert";
 import { SaveToWatchlistButton } from "@/features/SaveToWatchlist";
 import { MovingNow } from "@/features/MovingNow";
@@ -95,8 +96,11 @@ export function drLabel(r: { day_range?: number | null; adr?: number | null }): 
   return `${num(r.day_range, 2)} ${sign}`;
 }
 const drTone = (r: Row) => (r.dr_vs_adr == null ? "" : r.dr_vs_adr > 1 ? "up" : "");
+/** ADR used: today's range as a percent of the 14-day ADR (null pre-market or without an ADR). */
+export const adrUsedPct = (r: { dr_vs_adr?: number | null }): number | null =>
+  r.dr_vs_adr == null || !Number.isFinite(r.dr_vs_adr) ? null : r.dr_vs_adr * 100;
 
-type SortKey = "score" | "ticker" | "last" | "chg" | "spy" | "gap" | "vwap" | "adx" | "adr" | "dr" | "rvol" | "volume";
+type SortKey = "score" | "ticker" | "last" | "chg" | "spy" | "gap" | "vwap" | "adx" | "adr" | "dr" | "adrUsed" | "rvol" | "volume";
 const COLS: { key: SortKey; label: string; narrow?: boolean; get: (r: Row) => number | string | null | undefined }[] = [
   { key: "ticker", label: "Ticker", get: (r) => r.ticker },
   { key: "score", label: "DT score", get: (r) => r.day_trade_score },
@@ -108,13 +112,14 @@ const COLS: { key: SortKey; label: string; narrow?: boolean; get: (r: Row) => nu
   { key: "adx", label: "ADX", get: (r) => r.adx },
   { key: "dr", label: "DR", get: (r) => r.dr_vs_adr },
   { key: "adr", label: "ADR", get: (r) => r.adr },
+  { key: "adrUsed", label: "ADR used", get: adrUsedPct },
   { key: "rvol", label: "RVOL", get: (r) => r.rvol },
   { key: "volume", label: "Volume", narrow: true, get: (r) => r.volume },
 ];
 
 type Side = "all" | "long" | "short";
-export type Filters = { side: Side; minPrice: number; maxPrice: number; minRvol: number; minVolume: number; hideFlagged: boolean };
-export const NO_FILTERS: Filters = { side: "all", minPrice: 0, maxPrice: 0, minRvol: 0, minVolume: 0, hideFlagged: false };
+export type Filters = { side: Side; minPrice: number; maxPrice: number; minRvol: number; minVolume: number; adr: "any" | AdrBand; hideFlagged: boolean };
+export const NO_FILTERS: Filters = { side: "all", minPrice: 0, maxPrice: 0, minRvol: 0, minVolume: 0, adr: "any", hideFlagged: false };
 const PRICE_BANDS = [
   { id: "any", label: "Any price", min: 0, max: 0 }, { id: "u5", label: "Under $5", min: 0, max: 5 },
   { id: "5-20", label: "$5 – $20", min: 5, max: 20 }, { id: "20-100", label: "$20 – $100", min: 20, max: 100 },
@@ -146,7 +151,7 @@ function EarningsTag({ r }: { r: Row }) {
 // Saved on this device so the page opens the way you left it.
 const PREFS_KEY = "hsf.dayTrader.v1";
 type Prefs = { source: Source; listId: number | null; custom: string[]; filters: Filters; sort: { key: SortKey; desc: boolean } };
-const SORT_KEYS: SortKey[] = ["score", "ticker", "last", "chg", "spy", "gap", "vwap", "adx", "dr", "adr", "rvol", "volume"];
+const SORT_KEYS: SortKey[] = ["score", "ticker", "last", "chg", "spy", "gap", "vwap", "adx", "dr", "adr", "adrUsed", "rvol", "volume"];
 export const DEFAULT_PREFS: Prefs = { source: "movers", listId: null, custom: [], filters: NO_FILTERS, sort: { key: "score", desc: true } };
 /** Saved prefs, checked field by field; anything unknown or malformed falls back to the default. */
 export function readPrefs(raw: string | null): Prefs {
@@ -161,6 +166,7 @@ export function readPrefs(raw: string | null): Prefs {
   const filters: Filters = {
     side: f.side === "long" || f.side === "short" ? f.side : "all",
     minPrice: n(f.minPrice), maxPrice: n(f.maxPrice), minRvol: n(f.minRvol), minVolume: n(f.minVolume),
+    adr: ADR_BANDS.some((b) => b.id === f.adr) ? (f.adr as AdrBand) : "any",
     hideFlagged: f.hideFlagged === true,
   };
   const so = (v.sort ?? {}) as { key?: unknown; desc?: unknown };
@@ -182,6 +188,7 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
     if (f.maxPrice && (r.last ?? Infinity) >= f.maxPrice) return false;
     if (f.minRvol && (r.rvol ?? 0) < f.minRvol) return false;
     if (f.minVolume && (r.volume ?? 0) < f.minVolume) return false;
+    if (f.adr !== "any" && adrBand(adrUsedPct(r)) !== f.adr) return false;
     if (f.hideFlagged && flagged(r)) return false;
     return true;
   });
@@ -309,7 +316,7 @@ function Actions({ r }: { r: Row }) {
 function FilterBar({ f, set, shown, total, narrow }: { f: Filters; set: (f: Filters) => void; shown: number; total: number; narrow: boolean }) {
   const band = PRICE_BANDS.find((b) => b.min === f.minPrice && b.max === f.maxPrice)?.id ?? "any";
   const active = JSON.stringify(f) !== JSON.stringify(NO_FILTERS);
-  const more = f.minPrice !== 0 || f.maxPrice !== 0 || f.minRvol !== 0 || f.minVolume !== 0 || f.hideFlagged;
+  const more = f.minPrice !== 0 || f.maxPrice !== 0 || f.minRvol !== 0 || f.minVolume !== 0 || f.adr !== "any" || f.hideFlagged;
   const sides = (
     <div className="chips" role="group" aria-label="Side">
       {(["all", "long", "short"] as const).map((s) => (
@@ -334,6 +341,12 @@ function FilterBar({ f, set, shown, total, narrow }: { f: Filters; set: (f: Filt
       <label className="inline-field">Min volume
         <select value={f.minVolume} onChange={(e) => set({ ...f, minVolume: Number(e.target.value) })}>
           {VOLUME_MIN.map((v) => <option key={v} value={v}>{v ? compact(v) : "Any"}</option>)}
+        </select>
+      </label>
+      <label className="inline-field" title="Today's range as a percent of the 14-day average daily range">ADR used
+        <select value={f.adr} onChange={(e) => set({ ...f, adr: e.target.value as Filters["adr"] })}>
+          <option value="any">Any</option>
+          {ADR_BANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
         </select>
       </label>
       <label className="inline-check"><input type="checkbox" checked={f.hideFlagged} onChange={(e) => set({ ...f, hideFlagged: e.target.checked })} /> Hide flagged quotes</label>
@@ -603,7 +616,7 @@ function Live() {
         : narrow ? (
           <section ref={listRef} className={`dt-cards${switching ? " dim" : ""}`} aria-label="Day Trader symbols">
             <div className="chips" role="group" aria-label="Sort by">
-              {(["score", "chg", "spy", "adx", "dr", "adr", "rvol", "volume"] as const).map((k) => (
+              {(["score", "chg", "spy", "adx", "dr", "adr", "adrUsed", "rvol", "volume"] as const).map((k) => (
                 <button key={k} type="button" className="chip" aria-pressed={sort.key === k} onClick={() => sortBy(k)}>
                   {COLS.find((c) => c.key === k)!.label}{sort.key === k ? (sort.desc ? " ↓" : " ↑") : ""}
                 </button>
@@ -628,6 +641,7 @@ function Live() {
                   <div><dt>ADX</dt><dd className="mono">{num(r.adx)}</dd></div>
                   <div><dt>DR</dt><dd className={`mono ${drTone(r)}`}>{drLabel(r)}</dd></div>
                   <div><dt>ADR</dt><dd className="mono">{num(r.adr, 2)}</dd></div>
+                  <div><dt>ADR used</dt><dd><AdrUsed pct={adrUsedPct(r)} bare /></dd></div>
                   <div><dt>RVOL</dt><dd className="mono">{num(r.rvol)}</dd></div>
                   <div><dt>Volume</dt><dd className="mono">{compact(r.volume)}</dd></div>
                 </dl>
@@ -673,6 +687,7 @@ function Live() {
                         <td className="num mono">{num(r.adx)}</td>
                         <td className={`num mono ${drTone(r)}`} title={r.dr_vs_adr == null ? undefined : `Today's range is ${r.dr_vs_adr.toFixed(2)}× the 14-day ADR`}>{drLabel(r)}</td>
                         <td className="num mono">{num(r.adr, 2)}</td>
+                        <td className="num" data-col="adr-used"><AdrUsed pct={adrUsedPct(r)} /></td>
                         <td className="num mono">{num(r.rvol)}</td>
                         <td className="num mono hide-narrow">{compact(r.volume)}</td>
                         <td className="hide-narrow"><Sparkline points={series[r.ticker]} ticker={r.ticker} /></td>
@@ -699,6 +714,7 @@ function Live() {
             <li>Conflicts such as a fading gap or losing VWAP take points off. <strong>Strong</strong> needs a high score, broad agreement and confirmation.</li>
             <li>Quotes that look wrong (a 100%+ move, far from VWAP, or no recent trade) get a <em>Check quote</em> flag, show no tier and rank last.</li>
           </ul>
+          <p className="cap"><strong>ADR used</strong> is today&apos;s range (high minus low) as a percent of the stock&apos;s average daily range over the last 14 sessions. Under 80% (green) means room to move; 80–100% (amber) means it has covered about a normal day and momentum often slows; over 100% (red) means an unusually wide day, often news, earnings or a breakout. It is context only and does not change the DT score. Blank before the open.</p>
           <p className="cap">Click a score to see the signals behind it. Not financial advice.</p>
         </div>
       </details>

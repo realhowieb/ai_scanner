@@ -241,7 +241,7 @@ def _movers_list(universe_fn) -> List[str]:
 # The snapshot fields the movers ranking and Moving now read; the rest of each
 # whole-market row is dropped so the shared pass stays small in memory.
 DT_UNIVERSE_FIELDS = ("ticker", "last", "previous_close", "volume", "chg_pct", "gap_pct", "rvol",
-                      "vs_vwap_pct", "trade_ts")
+                      "vs_vwap_pct", "trade_ts", "day_range")
 
 
 def dt_universe_rows() -> List[Dict[str, Any]]:

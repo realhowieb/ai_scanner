@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { api, unwrap } from "@/api/client";
+import { AdrUsed } from "@/components/AdrUsed";
 import { Card, Empty, TickerLink } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { etTime, num, pct, price } from "@/lib/format";
@@ -57,6 +58,12 @@ export function MovingNow({ onCheck }: { onCheck?: (tickers: string[]) => void }
                   <span className="mono nowrap">{price(r.last)}</span>
                   <span className={`mono strong move nowrap ${tone(r.since_spotted_pct)}`} title="Move since first spotted">{pct(r.since_spotted_pct)} since</span>
                   <span className="cap nowrap" title="Today's volume vs usual for this time of day">{num(r.volume_pace)}x vol</span>
+                  {(r.adr_used_pct != null || r.spotted_adr_used_pct != null) && (
+                    <span className="cap nowrap mn-adr" data-testid="mn-adr-used">
+                      ADR <AdrUsed pct={r.adr_used_pct} label="ADR used now" bare />
+                      {r.spotted_adr_used_pct != null && <> · <AdrUsed pct={r.spotted_adr_used_pct} label="ADR used when spotted" bare /> at spot</>}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -68,7 +75,7 @@ export function MovingNow({ onCheck }: { onCheck?: (tickers: string[]) => void }
           </>
         )}
       <p className="cap">
-        Spotted the first time a liquid U.S. stock trades 3%+ above yesterday&apos;s close on 2x its usual volume for the time of day, checked about every 2 minutes from 9:40 AM ET.
+        Spotted the first time a liquid U.S. stock trades 3%+ above yesterday&apos;s close on 2x its usual volume for the time of day, checked about every 2 minutes from 9:40 AM ET. ADR shows how much of its usual 14-day daily range the stock has used now and when spotted (under 80% room to move, over 100% an unusually wide day).
         In a 16-session test this caught moves hours before the scans, though usually only a little cheaper, and showed no proven edge beyond the same day. Not a prediction.
       </p>
     </Card>
