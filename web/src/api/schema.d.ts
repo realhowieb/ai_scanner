@@ -6062,10 +6062,10 @@ export interface components {
         /** DayTraderRow */
         DayTraderRow: {
             /**
-             * Adr Pct
-             * @description ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day
+             * Adr
+             * @description ADR, 14-day average daily range in dollars: mean(High - Low) over the last 14 completed sessions
              */
-            adr_pct?: number | null;
+            adr?: number | null;
             /**
              * Adx
              * @description ADX (14, daily): trend strength 0-100; above 25 = strong trend
@@ -6081,10 +6081,20 @@ export interface components {
              */
             close_today?: number | null;
             /**
+             * Day Range
+             * @description DR: today's range in dollars (High - Low); null pre-market, when today's bar hasn't started
+             */
+            day_range?: number | null;
+            /**
              * Day Trade Score
              * @description DT score 0-100: setup strength and signal agreement (null with too little evidence). Off hours it scores the completed session.
              */
             day_trade_score?: number | null;
+            /**
+             * Dr Vs Adr
+             * @description DR / ADR: above 1 means today has already moved more than the 14-day average
+             */
+            dr_vs_adr?: number | null;
             /**
              * Dt Conflicts
              * @description Signals that lower the score
