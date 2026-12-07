@@ -6078,6 +6078,18 @@
    "DayTraderRow": {
     "additionalProperties": true,
     "properties": {
+     "adr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day",
+      "title": "Adr Pct"
+     },
      "adx": {
       "anyOf": [
        {
@@ -6087,6 +6099,7 @@
         "type": "null"
        }
       ],
+      "description": "ADX (14, daily): trend strength 0-100; above 25 = strong trend",
       "title": "Adx"
      },
      "change_dollar": {

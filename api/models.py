@@ -1171,7 +1171,9 @@ class DayTraderRow(BaseModel):
     vs_vwap_pct: Optional[float] = None
     rvol: Optional[float] = None
     volume: Optional[float] = None
-    adx: Optional[float] = None
+    adx: Optional[float] = Field(default=None, description="ADX (14, daily): trend strength 0-100; above 25 = strong trend")
+    adr_pct: Optional[float] = Field(default=None, description=(
+        "ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day"))
     supertrend: Optional[float] = None
     supertrend_direction: Optional[Any] = None
     ewo: Optional[float] = None

@@ -486,6 +486,18 @@ def _range_metrics(frame) -> Optional[Dict[str, Any]]:
         except Exception:
             adx_val = None
 
+        # ADR %: average daily range over the last 20 bars, (High / Low - 1) x 100.
+        try:
+            hi = pd.to_numeric(frame["High"], errors="coerce")
+            lo = pd.to_numeric(frame["Low"], errors="coerce")
+            day_range = ((hi / lo.where(lo > 0)) - 1.0) * 100.0
+            day_range = day_range.dropna().tail(20)
+            adr_pct = float(day_range.mean()) if len(day_range) >= 10 else None
+            if adr_pct is not None and adr_pct != adr_pct:
+                adr_pct = None
+        except Exception:
+            adr_pct = None
+
         try:
             st_frame = supertrend(frame, 13, 2.0)
             st_val = _finite_latest(st_frame["supertrend"])
@@ -513,6 +525,8 @@ def _range_metrics(frame) -> Optional[Dict[str, Any]]:
             "bb_pctb": round(pctb) if pctb is not None else None,
             "bb_squeeze": squeeze,
             "adx": round(adx_val, 1) if adx_val is not None else None,
+            "adr_pct": round(adr_pct, 2) if adr_pct is not None else None,
+            "adr_period": 20,
             "adx_period": 14,
             "adx_timeframe": "1d",
             "adx_source": indicator_source,
