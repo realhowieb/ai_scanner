@@ -40,8 +40,8 @@ DAY_TRADER_TABLE_COLUMNS = [
     "Change $",
     "Gap %",
     "ADX",
-    "ADR",
     "DR",
+    "ADR",
     "VWAP",
     "vs VWAP",
     "RVOL",
@@ -58,13 +58,14 @@ DAY_TRADER_TABLE_COLUMNS = [
 
 
 def dr_display(day_range: Optional[float], adr: Optional[float]) -> str:
-    """Today's dollar range against the 14-day ADR: "> 2.10", "< 0.95", or "—"."""
+    """Today's dollar range against the 14-day ADR, read with the ADR column after it:
+    "2.10 >", "0.95 <", or "—"."""
     if day_range is None:
         return "—"
     if not adr:
         return f"{day_range:.2f}"
     sign = ">" if day_range > adr else "<" if day_range < adr else "="
-    return f"{sign} {day_range:.2f}"
+    return f"{day_range:.2f} {sign}"
 
 
 def market_state(
