@@ -158,6 +158,26 @@ class DayTraderFormattingTests(unittest.TestCase):
         self.assertEqual(format_vwap_distance(0), "at VWAP")
         self.assertEqual(format_vwap_distance(None), "—")
 
+    def test_dr_display(self):
+        from ui.day_trader import dr_display
+
+        self.assertEqual(dr_display(2.1, 1.84), "> 2.10")
+        self.assertEqual(dr_display(0.95, 1.84), "< 0.95")
+        self.assertEqual(dr_display(None, 1.84), "—")
+        self.assertEqual(dr_display(1.5, None), "1.50")
+
+    def test_adr_leaves_out_todays_bar(self):
+        import pandas as pd
+
+        from market_data import _range_metrics
+
+        days = pd.date_range(end=pd.Timestamp.now(tz="America/New_York").normalize(), periods=40, freq="D")
+        c = pd.Series([100.0] * 40, index=days)
+        df = pd.DataFrame({"High": c + 1.0, "Low": c - 1.0, "Close": c})
+        df.iloc[-1, df.columns.get_loc("High")] = 150.0   # today's in-progress bar
+        m = _range_metrics(df)
+        self.assertEqual(m["adr"], 2.0)
+
     def test_supertrend_display(self):
         from ui.day_trader import format_supertrend_direction
 
@@ -177,7 +197,8 @@ class DayTraderFormattingTests(unittest.TestCase):
                 "Change $",
                 "Gap %",
                 "ADX",
-                "ADR %",
+                "ADR",
+                "DR",
                 "VWAP",
                 "vs VWAP",
                 "RVOL",
@@ -203,7 +224,8 @@ class DayTraderFormattingTests(unittest.TestCase):
 
         self.assertEqual(list(shaped.columns), DAY_TRADER_TABLE_COLUMNS)
         self.assertTrue(pd.isna(shaped.loc[0, "ADX"]))
-        self.assertTrue(pd.isna(shaped.loc[0, "ADR %"]))
+        self.assertTrue(pd.isna(shaped.loc[0, "ADR"]))
+        self.assertEqual(shaped.loc[0, "DR"], "—")
         self.assertEqual(shaped.loc[0, "SuperTrend (13,2)"], "—")
         self.assertTrue(pd.isna(shaped.loc[0, "EWO"]))
 
@@ -518,8 +540,9 @@ class RangeMetricsTests(unittest.TestCase):
         self.assertIn("supertrend_direction", m)
         self.assertIn("ewo", m)
         self.assertIsNotNone(m["adx"])
-        self.assertAlmostEqual(m["adr_pct"], 2.02, places=2)  # High 1.01x, Low 0.99x
-        self.assertEqual(m["adr_period"], 20)
+        # High 1.01x, Low 0.99x close: daily range = 0.02 x close; mean of the last 14 closes.
+        self.assertAlmostEqual(m["adr"], round(0.02 * sum(range(156, 170)) / 14, 2), places=2)
+        self.assertEqual(m["adr_period"], 14)
         self.assertIn(m["supertrend_direction"], ("green", "red"))
         self.assertIsNotNone(m["ewo"])
         self.assertIsNotNone(m["ewo_pct"])
@@ -574,6 +597,29 @@ class RangeMetricsTests(unittest.TestCase):
         self.assertEqual(rows[0]["vwap_source"], "alpaca_iex")
         self.assertEqual(rows[0]["vwap_formula"], "provider_supplied_daily_bar_vw")
         self.assertEqual(rows[0]["rvol_source"], "alpaca_iex_current_vs_20d_alpaca_iex_avg")
+
+    def test_build_day_trader_metrics_compares_todays_range_with_adr(self):
+        from unittest import mock
+
+        from market_data import build_day_trader_metrics
+
+        snapshots = {
+            "TEST": {
+                "latestTrade": {"p": 10.75, "t": "2026-09-17T14:30:00Z"},
+                "dailyBar": {"o": 10.0, "h": 11.0, "l": 9.8, "c": 10.5, "vw": 10.2, "v": 1_000_000},
+                "prevDailyBar": {"c": 9.5},
+            }
+        }
+        with mock.patch("market_data.fetch_alpaca_snapshots", return_value=snapshots), \
+             mock.patch("market_data._get_alpaca_data_feed", return_value="iex"), \
+             mock.patch("market_data.fetch_avg_daily_volume", return_value={"TEST": 500_000}), \
+             mock.patch("market_data.fetch_ema_crosses", return_value={}), \
+             mock.patch("market_data.fetch_daily_range_metrics", return_value={"TEST": {"adr": 0.8}}):
+            rows = build_day_trader_metrics(["TEST"])
+
+        self.assertEqual(rows[0]["day_range"], 1.2)
+        self.assertEqual(rows[0]["adr"], 0.8)
+        self.assertEqual(rows[0]["dr_vs_adr"], 1.5)
 
     def test_build_day_trader_metrics_missing_market_data_is_safe(self):
         from unittest import mock

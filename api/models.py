@@ -1172,8 +1172,12 @@ class DayTraderRow(BaseModel):
     rvol: Optional[float] = None
     volume: Optional[float] = None
     adx: Optional[float] = Field(default=None, description="ADX (14, daily): trend strength 0-100; above 25 = strong trend")
-    adr_pct: Optional[float] = Field(default=None, description=(
-        "ADR % (20 daily bars): average daily range, (High / Low - 1) x 100; how far the stock moves in a day"))
+    adr: Optional[float] = Field(default=None, description=(
+        "ADR, 14-day average daily range in dollars: mean(High - Low) over the last 14 completed sessions"))
+    day_range: Optional[float] = Field(default=None, description=(
+        "DR: today's range in dollars (High - Low); null pre-market, when today's bar hasn't started"))
+    dr_vs_adr: Optional[float] = Field(default=None, description=(
+        "DR / ADR: above 1 means today has already moved more than the 14-day average"))
     supertrend: Optional[float] = None
     supertrend_direction: Optional[Any] = None
     ewo: Optional[float] = None
