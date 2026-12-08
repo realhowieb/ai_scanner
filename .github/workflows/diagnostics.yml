@@ -1,7 +1,8 @@
 name: Diagnostics
 
-# Manual-only, read-only diagnostics against production data (e.g. locating
-# out-of-range BreakoutScores in stored snapshots).
+# Manual-only diagnostics against production data (e.g. locating out-of-range
+# BreakoutScores in stored snapshots). Read-only, except one-off fixes such as
+# grant_acceptance_plans.py (the Live acceptance test accounts' plans).
 on:
   workflow_dispatch:
     inputs:
@@ -26,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --prefer-binary -r requirements-core.txt pyarrow -c requirements.lock
+          python -m pip install --prefer-binary -r requirements-core.txt pyarrow httpx -c requirements.lock
       - name: Run diagnostic
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -37,4 +38,16 @@ jobs:
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
           SCRIPT: ${{ inputs.script }}
+          # Live acceptance test accounts, found by email (grant_acceptance_plans.py); masked in logs.
+          ACC_FREE_EMAIL: ${{ secrets.ACC_FREE_EMAIL }}
+          ACC_PRO_EMAIL: ${{ secrets.ACC_PRO_EMAIL }}
+          ACC_PRO2_EMAIL: ${{ secrets.ACC_PRO2_EMAIL }}
+          ACC_PREMIUM_EMAIL: ${{ secrets.ACC_PREMIUM_EMAIL }}
+          ACC_ADMIN_EMAIL: ${{ secrets.ACC_ADMIN_EMAIL }}
+          # Their HS Finest passwords, only to link an account not linked yet (proves the same, confirmed email).
+          ACC_FREE_PASSWORD: ${{ secrets.ACC_FREE_PASSWORD }}
+          ACC_PRO_PASSWORD: ${{ secrets.ACC_PRO_PASSWORD }}
+          ACC_PRO2_PASSWORD: ${{ secrets.ACC_PRO2_PASSWORD }}
+          ACC_PREMIUM_PASSWORD: ${{ secrets.ACC_PREMIUM_PASSWORD }}
+          ACC_ADMIN_PASSWORD: ${{ secrets.ACC_ADMIN_PASSWORD }}
         run: python "scripts/$SCRIPT"

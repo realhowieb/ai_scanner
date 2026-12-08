@@ -1,14 +1,16 @@
 // The daily workflow, end to end in a real browser through the BFF:
-// sign in → find a setup → inspect the stock → save it to a watchlist → create an alert
+// sign in (with HS Finest, see hsf-signin.mjs) → find a setup → inspect the stock → save it to a watchlist → create an alert
 // → sign out and back in ("return later") → check isolation → clean up.
 //
 // Everything it creates is named zz-e2e-<run id>; the alert uses a price threshold that
 // cannot fire (999,999). It deletes only what it created. Credentials come from the
 // environment and are never printed:
-//   BASE_URL=http://localhost:3000 HSF_TEST_EMAIL=… HSF_TEST_PASSWORD_FILE=… \
+//   BASE_URL=http://localhost:3000 HSF_TEST_EMAIL=… HSF_TEST_PASSWORD_FILE=… HSF_ACCOUNTS_ANON_KEY=… \
 //   [HSF_TEST_EMAIL_2=… (a second account, for isolation)] [OUT_DIR=screenshots] node scripts/journey.mjs
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
+
+import { signInContext } from "./hsf-signin.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3100";
 const OUT = process.env.OUT_DIR || "screenshots";
@@ -46,15 +48,22 @@ const executablePath = process.env.CHROMIUM_PATH || (existsSync(LOCAL_CHROMIUM) 
 const browser = await chromium.launch({ executablePath });
 const problems = [];
 
+// Live (HSF_ACCOUNTS_ANON_KEY set): HS Finest is the only sign-in, done over HTTP (the HS Finest
+// pages themselves aren't under test), then a protected page opens as after a real sign-in.
+// Pre-merge CI's throwaway stack has no HS Finest: there it's the password form.
+const HSF = !!process.env.HSF_ACCOUNTS_ANON_KEY;
 async function signIn(ctx, who, pw) {
+  if (HSF) await signInContext(ctx, BASE, who, pw);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d/.test(m.text())) problems.push(`console: ${m.text()}`); });
   await page.goto(`${BASE}/today`);
-  await page.waitForURL(/\/login/);
-  await page.getByLabel("Email").fill(who);
-  await page.getByLabel("Password", { exact: true }).fill(pw);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  if (!HSF) {
+    await page.waitForURL(/\/login/);
+    await page.getByLabel("Email").fill(who);
+    await page.getByLabel("Password", { exact: true }).fill(pw);
+    await page.getByRole("button", { name: "Sign in" }).click();
+  }
   await page.waitForURL(/\/today/, { timeout: 90_000 });
   return page;
 }
@@ -80,8 +89,15 @@ const rulesTab = (p) => p.getByRole("tab", { name: "Rules" }).click();
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
 
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-let page = await signIn(ctx, email, password);
-check("sign in through the BFF", true);
+let page;
+try {
+  page = await signIn(ctx, email, password);
+} catch (e) {
+  check(`sign in${HSF ? " with HS Finest" : ""} through the BFF`, false, String(e.message || e).slice(0, 200));
+  await browser.close();
+  process.exit(1);
+}
+check(`sign in${HSF ? " with HS Finest" : ""} through the BFF`, true);
 await sweepLeftovers(page, "before the run");
 let ticker = null;
 let watchlistUrl = null;
@@ -453,9 +469,19 @@ await step("sign-up form is short and keeps a plan picked on Pricing", async () 
   const ap = await anon.newPage();
   await ap.goto(`${BASE}/signup?plan=pro&interval=month`);
   await ap.getByText(/You picked Pro/).waitFor();
+  const intent = await ap.evaluate(() => localStorage.getItem("hsf-plan-intent") || "");
+  if (HSF) {
+    // Sign-up is an HS Finest account: one button, no form here.
+    const href = await ap.getByRole("link", { name: "Create your HS Finest account" }).getAttribute("href");
+    const passwords = await ap.locator('input[type="password"]').count();
+    await anon.close();
+    check("sign-up form is short and keeps a plan picked on Pricing",
+      (href || "").startsWith("/api/auth/hsf/start") && passwords === 0 && intent.includes('"pro"'),
+      `goes to HS Finest (${href}), password fields ${passwords}`);
+    return;
+  }
   const fields = { email: await ap.getByLabel("Email").count(), password: await ap.getByLabel("Password", { exact: true }).count(),
     name: await ap.getByLabel("Display name").count(), repeat: await ap.getByLabel("Repeat password").count() };
-  const intent = await ap.evaluate(() => localStorage.getItem("hsf-plan-intent") || "");
   await anon.close();
   check("sign-up form is short and keeps a plan picked on Pricing",
     fields.email === 1 && fields.password === 1 && fields.name === 0 && fields.repeat === 0 && intent.includes('"pro"'),
