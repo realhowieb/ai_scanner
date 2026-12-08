@@ -91,12 +91,15 @@ class EligibleSnapshotsTests(unittest.TestCase):
 
     def test_same_day_snapshots_deduped_and_preepoch_fenced(self):
         # Build now-relative dates inside the 5D "complete window" + 45d lookback.
-        # Use two WEEKDAYS so the weekend-snapshot filter doesn't drop them.
+        # Use two TRADING days so the non-trading-day filter (weekends and market holidays,
+        # e.g. Thanksgiving) doesn't drop them.
+        from analytics.market_calendar import is_trading_day
+
         now = dt.datetime.now(dt.timezone.utc)
         weekdays = [
             (now - dt.timedelta(days=delta)).date()
             for delta in range(12, 30)
-            if (now - dt.timedelta(days=delta)).date().weekday() < 5
+            if is_trading_day((now - dt.timedelta(days=delta)).date())
         ]
         nxt, base = weekdays[0], weekdays[3]  # nxt more recent than base; both weekdays
         pre = base - dt.timedelta(days=1)
