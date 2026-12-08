@@ -9,7 +9,10 @@ printed: ACC_<ROLE>_EMAIL and ACC_<ROLE>_PASSWORD for ROLE in FREE, PRO, PRO2,
 PREMIUM, ADMIN (PRO2 = a second Pro account for the isolation checks). Use
 dedicated test accounts only. Roles without credentials are reported as BLOCKED.
 
-Journey per account: login -> /me -> latest scan -> stock detail -> create
+Sign-in is HS Finest's (scripts/hsf_signin.py): the test accounts are HS Finest accounts
+linked to their HSF accounts, and the website (WEB_BASE_URL) tells where HS Finest is.
+
+Journey per account: sign in with HS Finest -> /me -> latest scan -> stock detail -> create
 watchlist -> add tickers -> note -> custom scans (plan refusals, a one-ticker
 scan and a watchlist scan, polled to completion) -> push device register /
 list / refresh / remove -> create alert -> list -> disable -> delete -> delete
@@ -34,6 +37,11 @@ import uuid
 from typing import Any, Callable, Dict, List, Optional
 
 import httpx
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hsf_signin  # noqa: E402
+
+WEB_BASE = os.environ.get("WEB_BASE_URL") or hsf_signin.DEFAULT_WEB
 
 ROLES = {"FREE": ("basic", 25, 1), "PRO": ("pro", 100, 5), "PRO2": ("pro", 100, 5),
          "PREMIUM": ("premium", 200, 25), "ADMIN": ("admin", 9999, 25)}
@@ -104,15 +112,23 @@ def creds(role: str):
 
 
 def login(run: Run, role: str) -> Optional[Dict[str, Any]]:
+    """Sign in with HS Finest (the only sign-in): scripts/hsf_signin.py does the accounts.hsfinest.com
+    part over HTTP, then POST /v1/auth/hsf swaps the code for HSF's token pair."""
     c = creds(role)
     if not c:
         return None
-    r = run.req("POST", "/v1/auth/login", json={"email": c[0], "password": c[1], "client": "acceptance"},
-                label="POST /v1/auth/login")
-    if r.status_code != 200:
-        run.check("auth", f"{role} login", False, f"HTTP {r.status_code}")
+    t0 = time.perf_counter()
+    try:
+        r, pair = hsf_signin.api_sign_in(run.base, c[0], c[1], web_base=WEB_BASE, http=run.http)
+    except hsf_signin.HsfSignInFailed as e:
+        run.check("auth", f"{role} sign in with HS Finest", False, str(e))
         return None
-    pair = r.json()
+    finally:
+        run.timings.setdefault("HS Finest sign-in (total)", []).append(time.perf_counter() - t0)
+    if r.status_code != 200 or pair.get("status") != "signed_in" or not pair.get("access_token"):
+        run.check("auth", f"{role} sign in with HS Finest", False,
+                  f"POST /v1/auth/hsf HTTP {r.status_code}, status={pair.get('status')} (signed_in = linked test account)")
+        return None
     return {"role": role, "pair": pair, "h": {"Authorization": f"Bearer {pair['access_token']}"}}
 
 
@@ -172,8 +188,9 @@ def auth_rejections(run: Run, expired_token: Optional[str]) -> None:
         run.check(A, "expired access token rejected", c == 401, f"HTTP {c}")
     else:
         run.check(A, "expired access token rejected", None, "needs a token minted with the server secret (isolated runs only)")
+    # Passwords are retired (HS Finest is the only sign-in): the old routes answer 403.
     r = run.req("POST", "/v1/auth/login", json={"email": f"nobody-{run.run_id}@example.invalid", "password": "wrong"})
-    run.check(A, "invalid login rejected", r.status_code == 401, f"HTTP {r.status_code}")
+    run.check(A, "password sign-in retired", r.status_code == 403, f"HTTP {r.status_code}")
 
 
 # ---- per-account journey -----------------------------------------------------------------------
@@ -482,7 +499,7 @@ def main() -> int:
             if s is None:
                 run.check(f"journey:{role}", "full journey", None, f"no ACC_{role}_EMAIL / ACC_{role}_PASSWORD")
                 continue
-            run.check("auth", f"{role} login", True, "HTTP 200, token pair issued")
+            run.check("auth", f"{role} sign in with HS Finest", True, "POST /v1/auth/hsf signed_in, token pair issued")
             run.guard(f"journey:{role}", "journey", lambda s=s: journey(run, s, a.allow_writes))
         if a.allow_writes and sessions.get("FREE"):
             run.guard("limits", "free alert limit", lambda: plan_limit(run, sessions["FREE"]))

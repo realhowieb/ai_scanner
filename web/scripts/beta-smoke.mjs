@@ -4,6 +4,8 @@
 //   BASE_URL=https://<beta> node scripts/beta-smoke.mjs
 import { readFileSync } from "node:fs";
 
+import { signInWithFetch } from "./hsf-signin.mjs";
+
 const BASE = (process.env.BASE_URL || "").replace(/\/+$/, "");
 if (!BASE) throw new Error("Set BASE_URL");
 const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE);
@@ -49,10 +51,25 @@ if (!email || !process.env.HSF_TEST_PASSWORD_FILE) {
 } else {
   const origin = new URL(BASE).origin;
   const password = readFileSync(process.env.HSF_TEST_PASSWORD_FILE, "utf8").trim();
-  const li = await timed("/api/auth/login", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
-  const cookies = li.res.headers.getSetCookie();
+  const hsf = !!process.env.HSF_ACCOUNTS_ANON_KEY;
+  let li;
+  if (hsf) {
+    // Passwords are retired: HS Finest is the only sign-in (hsf-signin.mjs does it over HTTP).
+    const pw = await timed("/api/auth/login", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
+    check("password sign-in retired", pw.res.status === 403, `HTTP ${pw.res.status}`);
+    const t0 = performance.now();
+    const res = await signInWithFetch(BASE, email, password).catch((e) => {
+      console.log(`  ${String(e.message || e).slice(0, 200)}`);
+      return new Response(null, { status: 599 });
+    });
+    li = { res, ms: Math.round(performance.now() - t0) };
+  } else {
+    li = await timed("/api/auth/login", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
+  }
+  // The session pair; the HS Finest state cookie comes back cleared (Max-Age=0).
+  const cookies = li.res.headers.getSetCookie().filter((c) => !/Max-Age=0\b/i.test(c));
   const flags = cookies.length === 2 && cookies.every((c) => /HttpOnly/.test(c) && /SameSite=Lax/.test(c) && (local || (/Secure/.test(c) && /^__Host-/.test(c))));
-  check("sign-in sets two HttpOnly cookies (Secure __Host- on https)", li.res.status === 200 && flags, `HTTP ${li.res.status}, ${li.ms} ms`);
+  check((hsf ? "HS Finest " : "") + "sign-in sets two HttpOnly cookies (Secure __Host- on https)", li.res.status === 200 && flags, `HTTP ${li.res.status}, ${li.ms} ms`);
   if (li.res.status === 200) {
     const jar = cookies.map((c) => c.split(";")[0]).join("; ");
     for (const path of ["/api/hsf/v1/me", "/api/hsf/v1/today", "/api/hsf/v1/scans/latest?limit=25", "/api/hsf/v1/watchlists", "/api/hsf/v1/alerts", "/api/hsf/v1/alerts/types"]) {

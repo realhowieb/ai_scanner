@@ -1,7 +1,8 @@
 name: Diagnostics
 
-# Manual-only, read-only diagnostics against production data (e.g. locating
-# out-of-range BreakoutScores in stored snapshots).
+# Manual-only diagnostics against production data (e.g. locating out-of-range
+# BreakoutScores in stored snapshots). Read-only, except one-off fixes such as
+# grant_acceptance_plans.py (the Live acceptance test accounts' plans).
 on:
   workflow_dispatch:
     inputs:
@@ -37,4 +38,10 @@ jobs:
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
           SCRIPT: ${{ inputs.script }}
+          # Live acceptance test accounts, found by email (grant_acceptance_plans.py); masked in logs.
+          ACC_FREE_EMAIL: ${{ secrets.ACC_FREE_EMAIL }}
+          ACC_PRO_EMAIL: ${{ secrets.ACC_PRO_EMAIL }}
+          ACC_PRO2_EMAIL: ${{ secrets.ACC_PRO2_EMAIL }}
+          ACC_PREMIUM_EMAIL: ${{ secrets.ACC_PREMIUM_EMAIL }}
+          ACC_ADMIN_EMAIL: ${{ secrets.ACC_ADMIN_EMAIL }}
         run: python "scripts/$SCRIPT"

@@ -5,6 +5,9 @@ name: Live acceptance
 # axe accessibility check of the main pages (web/scripts/a11y.mjs; fails on critical/serious).
 # Both use dedicated test accounts from repository secrets and delete what they create
 # (records named zz-acceptance-* / zz-e2e-*; alerts use a threshold that can't fire).
+# Sign-in is HS Finest's (the only sign-in): the accounts are HS Finest accounts (accounts.hsfinest.com)
+# linked to their HSF accounts, and the checks sign in over HTTP with their HS Finest email + password
+# (scripts/hsf_signin.py, web/scripts/hsf-signin.mjs). Plans: scripts/grant_acceptance_plans.py via Diagnostics.
 #   ACC_PRO_EMAIL / ACC_PRO_PASSWORD     required for the write checks and the browser journey
 #   ACC_PRO2_EMAIL / ACC_PRO2_PASSWORD   second Pro account: two-account isolation
 #   ACC_FREE_* / ACC_PREMIUM_* / ACC_ADMIN_*  optional: plan limits and plan refusals
@@ -70,6 +73,7 @@ jobs:
 
       - name: API journey with writes
         env:
+          HSF_ACCOUNTS_ANON_KEY: ${{ vars.HSF_ACCOUNTS_ANON_KEY }}
           ACC_FREE_EMAIL: ${{ secrets.ACC_FREE_EMAIL }}
           ACC_FREE_PASSWORD: ${{ secrets.ACC_FREE_PASSWORD }}
           ACC_PRO_EMAIL: ${{ secrets.ACC_PRO_EMAIL }}
@@ -126,6 +130,16 @@ jobs:
             if [ "$i" -lt 3 ]; then sleep 20; fi
           done
           echo "::warning::Ubuntu package mirrors unreachable; running without Playwright's extra system packages."
+
+      - name: HS Finest accounts anon key (public; read from accounts.hsfinest.com)
+        if: env.HAS_ACCOUNT == 'true'
+        env:
+          KEY: ${{ vars.HSF_ACCOUNTS_ANON_KEY }}
+        run: |
+          python3 -m pip install --quiet httpx
+          if [ -z "$KEY" ]; then KEY=$(python3 ../scripts/hsf_signin.py --anon-key); fi
+          echo "::add-mask::$KEY"
+          echo "HSF_ACCOUNTS_ANON_KEY=$KEY" >> "$GITHUB_ENV"
 
       - name: Password files (never printed)
         if: env.HAS_ACCOUNT == 'true'
