@@ -138,6 +138,14 @@ def with_pkce(authorize_url: str, challenge: str, state: str) -> str:
 
 
 def supabase_session(http: httpx.Client, supabase_url: str, key: str, email: str, password: str) -> str:
+    token = password_grant(http, supabase_url, key, email, password).get("access_token")
+    if not token:
+        raise HsfSignInFailed("HS Finest password sign-in answered no session (an extra step such as MFA?)")
+    return token
+
+
+def password_grant(http: httpx.Client, supabase_url: str, key: str, email: str, password: str) -> Dict:
+    """HS Finest's own sign-in: the session JSON (access_token, user {id, email, email_confirmed_at})."""
     r = http.post(f"{supabase_url}/auth/v1/token?grant_type=password", json={"email": email, "password": password},
                   headers={"apikey": key, "Content-Type": "application/json"})
     if r.status_code != 200:
@@ -150,10 +158,15 @@ def supabase_session(http: httpx.Client, supabase_url: str, key: str, email: str
         elif "invalid_credentials" in why:
             hint = " - email/password don't match an HS Finest account"
         raise HsfSignInFailed(f"HS Finest password sign-in: {why}{hint}")
-    token = (r.json() or {}).get("access_token")
-    if not token:
-        raise HsfSignInFailed("HS Finest password sign-in answered no session (an extra step such as MFA?)")
-    return token
+    return r.json() or {}
+
+
+def hs_finest_user(email: str, password: str, web_base: str = DEFAULT_WEB) -> Dict:
+    """The HS Finest user (id, email, email_confirmed_at) for this email + password."""
+    with httpx.Client(timeout=_TIMEOUT) as http:
+        u = urlparse(authorize_url_from_web(http, web_base))
+        sb = f"{u.scheme}://{u.netloc}"
+        return password_grant(http, sb, anon_key(http, sb), email, password).get("user") or {}
 
 
 def approve(http: httpx.Client, authorize_url: str, key: str, access: str) -> Dict[str, str]:
