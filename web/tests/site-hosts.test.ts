@@ -23,7 +23,8 @@ describe("marketing host (www.hsfinest.com)", () => {
     for (const p of ["/", "/pricing", "/how-hsf-works", "/demo", "/weekly", "/weekly/2026-W44", "/founders",
       "/founders/card/abcd", "/founding-100/terms", "/terms", "/privacy", "/share/AAPL", "/api/public/v1/plans",
       "/api/public/v1/events", "/opengraph-image", "/robots.txt", "/sitemap.xml", "/landing/scanner-current.jpg",
-      "/icon-192.png", "/subscribe/confirm", "/unsubscribe", "/api/auth/status"]) {
+      "/icon-192.png", "/subscribe/confirm", "/unsubscribe", "/api/auth/status",
+      "/api/sales-demo/demo", "/api/sales-demo/chat"]) {
       expect(marketingRoute(p), p).toBe("serve");
     }
   });
@@ -43,6 +44,8 @@ describe("marketing host (www.hsfinest.com)", () => {
     expect(toMusic.status).toBe(301);
     expect(toMusic.headers.get("location")).toBe("https://music.hsfinest.com/shop");
     expect(hit("https://www.hsfinest.com/pricing", "www.hsfinest.com").headers.get("location")).toBeNull();
+    // The home page's demo calls this server; a redirect to the app host would be blocked by the browser ("Load failed").
+    expect(hit("https://www.hsfinest.com/api/sales-demo/demo", "www.hsfinest.com").headers.get("location")).toBeNull();
   });
 
   it("shows the HS Finest family home page at hsfinest.com/, and Stock Scanner's landing at /stock-scanner", () => {
