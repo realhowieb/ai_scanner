@@ -5,8 +5,8 @@ import { posthogHost } from "./posthogConfig";
 
 export const USAGE_PREFERENCE_EVENT = "hsf-usage-preference";
 const PREFERENCE = "hsf-usage-disabled";
-const EVENTS = new Set(["page_viewed", "scanner_viewed", "stock_viewed", "watchlist_created", "watchlist_stock_added", "watchlist_deleted", "watchlist_stock_removed", "alert_created", "alert_enabled_changed", "alert_deleted", "custom_scan_started", "journal_trade_logged", "journal_trade_closed", "checkout_started", "signup_completed", "getting_started_step_opened", "getting_started_dismissed", "feedback_sent", "stock_shared", "webull_opened", "checkout_completed", "ask_hsf_asked", "quick_setup_completed", "scheduled_scan_saved", "founding_checkout_started"]);
-export type UsageEvent = "page_viewed" | "scanner_viewed" | "stock_viewed" | "watchlist_created" | "watchlist_stock_added" | "watchlist_deleted" | "watchlist_stock_removed" | "alert_created" | "alert_enabled_changed" | "alert_deleted" | "custom_scan_started" | "journal_trade_logged" | "journal_trade_closed" | "checkout_started" | "signup_completed" | "getting_started_step_opened" | "getting_started_dismissed" | "feedback_sent" | "stock_shared" | "webull_opened" | "checkout_completed" | "ask_hsf_asked" | "quick_setup_completed" | "scheduled_scan_saved" | "founding_checkout_started";
+const EVENTS = new Set(["page_viewed", "scanner_viewed", "stock_viewed", "watchlist_created", "watchlist_stock_added", "watchlist_deleted", "watchlist_stock_removed", "alert_created", "alert_enabled_changed", "alert_deleted", "custom_scan_started", "journal_trade_logged", "journal_trade_closed", "checkout_started", "signup_completed", "getting_started_step_opened", "getting_started_dismissed", "feedback_sent", "stock_shared", "webull_opened", "checkout_completed", "ask_hsf_asked", "quick_setup_completed", "scheduled_scan_saved", "founding_checkout_started", "sales_demo_run", "sales_chat_asked", "sales_demo_signup"]);
+export type UsageEvent = "page_viewed" | "scanner_viewed" | "stock_viewed" | "watchlist_created" | "watchlist_stock_added" | "watchlist_deleted" | "watchlist_stock_removed" | "alert_created" | "alert_enabled_changed" | "alert_deleted" | "custom_scan_started" | "journal_trade_logged" | "journal_trade_closed" | "checkout_started" | "signup_completed" | "getting_started_step_opened" | "getting_started_dismissed" | "feedback_sent" | "stock_shared" | "webull_opened" | "checkout_completed" | "ask_hsf_asked" | "quick_setup_completed" | "scheduled_scan_saved" | "founding_checkout_started" | "sales_demo_run" | "sales_chat_asked" | "sales_demo_signup";
 type UsageProperties = {
   route?: string;
   kind?: "price" | "technical" | "hsf" | "scan";
@@ -18,7 +18,11 @@ type UsageProperties = {
   step?: "watchlist" | "alert" | "delivery" | "guide";
   done?: number;
   method?: "native" | "copy";
+  trade?: SalesTrade; // hsfinest.com's sales demo: what the visitor sells (never the city they typed)
+  audience?: "rep" | "team";
 };
+const SALES_TRADES = ["security", "solar", "hvac", "cleaning", "it", "pos", "insurance", "furniture"] as const;
+type SalesTrade = (typeof SALES_TRADES)[number];
 const ROUTES = new Set(["/", "/demo", "/methodology", "/pricing", "/signup", "/today", "/brief", "/scanner", "/scanner/custom", "/scanner/history", "/compare", "/watchlists", "/alerts", "/track-record", "/day-trader", "/journal", "/ask", "/paper-trading", "/account", "/share/:ticker", "/how-hsf-works", "/weekly", "/weekly/:week", "/founding-100", "/founders", "/account/founder"]);
 let sdk: PostHog | null = null;
 let clientPromise: Promise<PostHog | null> | null = null;
@@ -73,6 +77,10 @@ export function sanitizeUsage(event: CaptureResult | null): CaptureResult | null
   if (typeof done === "number" && Number.isInteger(done) && done >= 0 && done <= 10) safe.done = done;
   const method = event.properties.method;
   if (method === "native" || method === "copy") safe.method = method;
+  const trade = event.properties.trade;
+  if (typeof trade === "string" && (SALES_TRADES as readonly string[]).includes(trade)) safe.trade = trade;
+  const audience = event.properties.audience;
+  if (audience === "rep" || audience === "team") safe.audience = audience;
   safe.$process_person_profile = false;
   return { uuid: event.uuid, event: event.event, properties: safe, ...(event.timestamp ? { timestamp: event.timestamp } : {}) };
 }
