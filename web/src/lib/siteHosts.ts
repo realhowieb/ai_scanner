@@ -24,7 +24,7 @@ const SERVE_EXACT = new Set(["/", "/hs-finest", "/stock-scanner", "/firstknock",
   // Public pages ask this to pick their signed-in view; sent to the app host, the browser blocks it (CORS).
   "/api/auth/status"]);
 const SERVE_PREFIX = ["/weekly", "/founders", "/founding-100", "/share/", "/social/", "/subscribe/", "/unsubscribe",
-  "/api/public/", "/api/logo/", "/landing/", "/licenses/"];
+  "/api/public/", "/api/sales-demo/", "/api/logo/", "/landing/", "/licenses/"];
 // Generated files whose names Next may suffix (opengraph-image-abc123, icon-192.png).
 const SERVE_START = ["/opengraph-image", "/icon-", "/_next/"];
 

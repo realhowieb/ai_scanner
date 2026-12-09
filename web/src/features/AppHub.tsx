@@ -82,7 +82,7 @@ export function AppHub() {
           <div className={styles.intro}>
             <h1 id="hub-title">Tools for the<br /> work you do<span>.</span></h1>
             <p>Research stock setups, or run your sales day: find leads, close at the table, track commissions, miles and tolls, and lead your team.</p>
-            <div className={styles.actions}>
+            <div className={styles.heroActions}>
               <a className={styles.primaryButton} href="#try">Find my leads free</a>
               <a className={styles.outlineButton} href="#apps">Explore the apps</a>
             </div>

@@ -353,3 +353,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The hero's two buttons: side by side with room between them, stacking with a gap on narrow screens. */
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .875rem 1rem;
+  margin-top: .5rem;
+}
