@@ -3,6 +3,7 @@ import Link from "@/components/Link";
 import { ACCOUNTS_ORIGIN, APP_ORIGIN, CLOSER_ORIGIN, CREW_ORIGIN, FIRSTKNOCK_ORIGIN, MILES_ORIGIN, MUSIC_ORIGIN, PAYDAY_ORIGIN } from "@/lib/siteHosts";
 
 import styles from "./AppHub.module.css";
+import { SalesDemo } from "./SalesDemo";
 
 const apps = [
   {
@@ -69,6 +70,7 @@ export function AppHub() {
         <div className={styles.wrap}>
           <Link className={styles.brand} href="/"><span aria-hidden="true">HSF</span> HS Finest</Link>
           <nav className={styles.nav} aria-label="Main navigation">
+            <a href="#try">Try it</a>
             <a href="#apps">Apps</a>
             <a className={styles.outlineButton} href={ACCOUNTS_ORIGIN}>Sign in</a>
           </nav>
@@ -80,7 +82,10 @@ export function AppHub() {
           <div className={styles.intro}>
             <h1 id="hub-title">Tools for the<br /> work you do<span>.</span></h1>
             <p>Research stock setups, or run your sales day: find leads, close at the table, track commissions, miles and tolls, and lead your team.</p>
-            <a className={styles.primaryButton} href="#apps">Explore the apps</a>
+            <div className={styles.actions}>
+              <a className={styles.primaryButton} href="#try">Find my leads free</a>
+              <a className={styles.outlineButton} href="#apps">Explore the apps</a>
+            </div>
           </div>
 
           <div className={styles.diagram} aria-hidden="true">
@@ -94,6 +99,8 @@ export function AppHub() {
             <div className={styles.diagramMark}>HSF</div>
           </div>
         </section>
+
+        <SalesDemo />
 
         <section className={styles.directory} id="apps" aria-labelledby="apps-title">
           <h2 id="apps-title">Apps</h2>
