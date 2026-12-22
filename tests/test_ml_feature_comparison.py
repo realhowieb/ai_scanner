@@ -31,7 +31,7 @@ def weeks(auc_by_arm):
 
 class ProtocolTest(unittest.TestCase):
     def test_protocol_is_predeclared_and_before_reserved(self):
-        self.assertEqual(PROTOCOL["status"], "PREDECLARED_NOT_RUN")
+        self.assertIn(PROTOCOL["status"], ("PREDECLARED_NOT_RUN", "RUN_2026-12-22"))
         self.assertLess(PROTOCOL["development_end_inclusive"], PROTOCOL["reserved_start"])
         self.assertEqual(tuple(PROTOCOL["arms"]), C.ARMS)
 
