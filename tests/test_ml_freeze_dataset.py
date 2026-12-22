@@ -93,3 +93,33 @@ def test_not_ready_blocks_the_write(world, monkeypatch):
     monkeypatch.setattr(F, "readiness_at", lambda *a: {"status": "NOT_READY", "blocking_reasons": ["x"]})
     assert F.main(["--freeze", "FREEZE"]) == 1
     assert world["saved"] == []
+
+
+def test_bounded_window_judges_collection_on_live_rows(world, monkeypatch):
+    """--end before today: the collection gate uses all rows up to now, other gates the window."""
+    calls = []
+    real = F.readiness_at
+
+    def fake(rows_asof, scans, ids, at):
+        rep = real(rows_asof, scans, ids, at)
+        calls.append(len(ids))
+        if len(calls) % 2 == 1:  # bounded population: pretend collection looks stopped
+            rep = {**rep, "status": "NOT_READY",
+                   "blocking_reasons": ["collection_active: 6 (needs <= 2)"]}
+        return rep
+
+    monkeypatch.setattr(F, "readiness_at", fake)
+    end = (world["now"] - dt.timedelta(days=3)).date().isoformat()
+    assert F.main(["--end", end]) == 0
+    assert len(calls) == 2 and calls[1] >= calls[0]
+
+
+def test_bounded_window_still_blocks_when_live_collection_stopped(world, monkeypatch):
+    def fake(rows_asof, scans, ids, at):
+        return {"status": "NOT_READY", "metrics": {"trading_days_since_last_observation": 6},
+                "blocking_reasons": ["collection_active: 6 (needs <= 2)"]}
+
+    monkeypatch.setattr(F, "readiness_at", fake)
+    world["now"] = world["now"] + dt.timedelta(days=10)
+    end = (world["now"] - dt.timedelta(days=5)).date().isoformat()
+    assert F.main(["--end", end]) == 1

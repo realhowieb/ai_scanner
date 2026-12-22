@@ -117,11 +117,24 @@ def main(argv=None) -> int:
     if first["metadata"]["fingerprint"] != second["metadata"]["fingerprint"]:
         blockers.append("Twin builds differ in fingerprint.")
     rep = readiness_at(rows_asof, scans, first["observation_ids"], at)
-    if rep.get("status") != "READY":
-        blockers.append(f"Readiness at freeze is {rep.get('status')}: {rep.get('blocking_reasons')}")
+    reasons = list(rep.get("blocking_reasons") or [])
+    live_collection = None
+    if end < at.date():
+        # A window that ends before today always looks "stopped" to the
+        # collection gate (no rows after `end` by construction). That gate is
+        # a pipeline liveness check, so measure it on every development row up
+        # to now instead; every other gate still runs on the frozen population.
+        reasons = [b for b in reasons if not b.startswith("collection_active:")]
+        live = readiness_at(rows_asof, scans, [r["id"] for r in rows_asof], at)
+        live_collection = (live.get("metrics") or {}).get("trading_days_since_last_observation")
+        live_gate = [b for b in live.get("blocking_reasons") or [] if b.startswith("collection_active:")]
+        reasons += [f"{b} (live pipeline, all rows to today)" for b in live_gate]
+    if reasons:
+        blockers.append(f"Readiness at freeze is NOT_READY: {reasons}")
 
-    summary = {**_summary(first), "readiness": rep.get("status"),
-               "readiness_blockers": rep.get("blocking_reasons"),
+    summary = {**_summary(first), "readiness": "READY" if not reasons else "NOT_READY",
+               "readiness_blockers": reasons, "window_end": end.isoformat(),
+               "live_trading_days_since_last_observation": live_collection,
                "component_fingerprints": first["metadata"].get("component_fingerprints"),
                "code_revision": os.getenv("GITHUB_SHA"), "blockers": blockers}
     print(json.dumps(summary, indent=1, default=str))
