@@ -208,6 +208,10 @@ class SetupRecordRow(BaseModel):
     up_rate: Optional[float] = Field(default=None, description="% of matured picks up after 5 days")
     worst_5pct: Optional[float] = Field(default=None, description="5th percentile of the 5-day move, %")
     worst: Optional[float] = None
+    dip_median: Optional[float] = Field(default=None, description="Median lowest low within 5 days vs entry, % (negative = went against you)")
+    dip_4_rate: Optional[float] = Field(default=None, description="% of matured picks whose low went 4% or more under entry within 5 days")
+    dip_8_rate: Optional[float] = Field(default=None, description="% of matured picks whose low went 8% or more under entry within 5 days")
+    winner_dip_p80: Optional[float] = Field(default=None, description="Among picks up after 5 days, 4 in 5 never dipped further than this, %")
     first_day: Optional[str] = None
     last_day: Optional[str] = None
 
@@ -1537,6 +1541,10 @@ class JournalTrade(BaseModel):
     pnl_pct: Optional[float] = None
     auto_alerts: Optional[Dict[str, float]] = Field(
         default=None, description="Premium: the stop and target price alerts HSF added for this open trade")
+    stop_price: Optional[float] = Field(default=None, description="The stop you set (or the plan's, for paper fills)")
+    stop: Optional[float] = Field(default=None, description="Open trades: the stop used for open risk (yours, else HSF's auto stop)")
+    stop_source: Optional[Literal["yours", "auto"]] = None
+    at_risk: Optional[float] = Field(default=None, description="Open trades: dollars lost if the stop hits, from the live price")
 
 
 class Journal(BaseModel):
@@ -1599,6 +1607,25 @@ class TradePlanLiquidity(BaseModel):
     position_pct_of_volume: Optional[float] = Field(default=None, description="Position value as % of the 20-day average dollar volume")
 
 
+class TradePlanStopRule(BaseModel):
+    source: Literal["setup", "volatility"] = Field(description="setup: where the named setup is proven wrong; volatility: half the 20-day volatility")
+    setup: Optional[str] = Field(default=None, description="Named setup id the stop comes from")
+    setup_name: Optional[str] = None
+    level: Optional[float] = Field(default=None, description="The setup's level (20-day high cleared, 10-day average, today's open or 10-day low)")
+    rule: str = Field(description="Plain-language stop rule")
+    setup_stop_pct: Optional[float] = Field(default=None, description="The setup stop's distance before the 2-8% clamp, %")
+
+
+class TradePlanDips(BaseModel):
+    id: str
+    name: str
+    matured: int
+    dip_median: Optional[float] = None
+    dip_4_rate: Optional[float] = None
+    dip_8_rate: Optional[float] = None
+    winner_dip_p80: Optional[float] = None
+
+
 class TradePlan(BaseModel):
     ticker: str
     entry: float
@@ -1613,6 +1640,15 @@ class TradePlan(BaseModel):
     risk_per_share: float
     shares: int
     risk_budget: float
+    shares_by_risk: Optional[int] = Field(default=None, description="Shares the risk budget alone allows")
+    capped_by_position: Optional[bool] = Field(default=None, description="True when max_position_pct cut the share count")
+    max_position_pct: Optional[float] = None
+    position_pct_of_account: Optional[float] = Field(default=None, description="Shares x entry as % of the account")
+    risk_if_stopped: Optional[float] = Field(default=None, description="Dollars lost if the stop hits: shares x risk per share")
+    stop_rule: Optional[TradePlanStopRule] = None
+    adr: Optional[float] = Field(default=None, description="Average daily range (high minus low) over 14 completed sessions, $")
+    stop_adr: Optional[float] = Field(default=None, description="Risk per share in ADRs; under 1 = inside a normal day's swing")
+    setup_dips: Optional[TradePlanDips] = Field(default=None, description="How past picks of the stop's setup moved against entry (setup record)")
     trigger: Optional[float] = Field(default=None, description="Breakout level: the 20-day high when the scan has it, else null")
     chase_limit: Optional[float] = Field(default=None, description="Don't-chase price: scan price + half the planned risk per share")
     moved_since_scan_pct: Optional[float] = Field(default=None, description="Live price vs scan price, %")

@@ -1,7 +1,7 @@
 """Trade journal and Alpaca paper trading."""
 from __future__ import annotations
 
-from typing import Any, Dict, Literal
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel, Field
@@ -15,6 +15,11 @@ class JournalCreate(BaseModel):
     ticker: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,9}$")
     entry_price: float = Field(gt=0, le=1_000_000)
     shares: int = Field(ge=1, le=10_000_000)
+    stop_price: Optional[float] = Field(default=None, gt=0, le=1_000_000, description="Your stop; used for open risk")
+
+
+class JournalStop(BaseModel):
+    stop_price: Optional[float] = Field(default=None, gt=0, le=1_000_000, description="New stop; null clears it")
 
 
 class JournalClose(BaseModel):
@@ -57,7 +62,16 @@ def register(app: FastAPI) -> None:
     @app.post("/v1/journal", status_code=201, responses=_PRO, summary="Log a trade (Pro)")
     def journal_log(body: JournalCreate, account: Dict[str, Any] = Depends(current_account)) -> None:
         require_min_plan(account, "pro", _PRO_MSG)
-        trading.log(_user(account), body.ticker.upper(), body.entry_price, body.shares)
+        trading.log(_user(account), body.ticker.upper(), body.entry_price, body.shares, body.stop_price)
+
+    @app.put("/v1/journal/{trade_id}/stop", status_code=204, responses={**_PRO, **_OWNED, 409: {"description": "Already closed"}},
+             summary="Set or clear the stop on an open trade (Pro)")
+    def journal_stop(body: JournalStop, trade_id: int = Path(ge=1), account: Dict[str, Any] = Depends(current_account)) -> None:
+        """Your stop for an open trade. The journal uses it for open risk (dollars lost if every
+        stop hits); without one it falls back to HSF's auto stop alert (Premium)."""
+        require_min_plan(account, "pro", _PRO_MSG)
+        if not trading.set_stop(_user(account), trade_id, body.stop_price):
+            raise user_data.NotFound("trade")
 
     @app.post("/v1/journal/{trade_id}/close", status_code=204, responses={**_PRO, **_OWNED, 409: {"description": "Already closed"}},
               summary="Close a logged trade (Pro)")
@@ -75,12 +89,14 @@ def register(app: FastAPI) -> None:
     @app.get("/v1/stocks/{ticker}/plan", response_model=models.TradePlan, responses={**_PRO, 404: {"description": "Not in the latest scan"}},
              summary="Trade plan for a scan result (Pro)")
     def stock_plan(ticker: str = TICKER, account: Dict[str, Any] = Depends(current_account),
-                   account_size: float = Query(10_000.0, ge=100, le=1e9), risk_pct: float = Query(1.0, gt=0, le=10)
+                   account_size: float = Query(10_000.0, ge=100, le=1e9), risk_pct: float = Query(1.0, gt=0, le=10),
+                   max_position_pct: Optional[float] = Query(None, gt=0, le=100, description="Cap one position at this % of the account")
                    ) -> Dict[str, Any]:
-        """The web's trade plan: stop at half the 20-day volatility (2-8%), targets at 1.5R and 3R,
-        size from your risk budget. Educational only, not advice."""
+        """The web's trade plan: stop where the named setup is proven wrong (else half the 20-day
+        volatility), kept to 2-8%, targets at 1.5R and 3R, size from your risk budget (capped by
+        max_position_pct). Educational only, not advice."""
         require_min_plan(account, "pro", _PRO_MSG)
-        out = trading.plan(ticker.strip().upper(), account_size, risk_pct)
+        out = trading.plan(ticker.strip().upper(), account_size, risk_pct, max_position_pct)
         if out is None:
             raise HTTPException(404, "That ticker isn't in the latest market scan.")
         return json_safe(out)

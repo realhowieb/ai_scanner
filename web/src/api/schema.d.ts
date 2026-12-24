@@ -2162,6 +2162,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/journal/{trade_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear the stop on an open trade (Pro)
+         * @description Your stop for an open trade. The journal uses it for open risk (dollars lost if every
+         *     stop hits); without one it falls back to HSF's auto stop alert (Premium).
+         */
+        put: operations["journal_stop_v1_journal__trade_id__stop_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/legal/status": {
         parameters: {
             query?: never;
@@ -3590,8 +3611,9 @@ export interface paths {
         };
         /**
          * Trade plan for a scan result (Pro)
-         * @description The web's trade plan: stop at half the 20-day volatility (2-8%), targets at 1.5R and 3R,
-         *     size from your risk budget. Educational only, not advice.
+         * @description The web's trade plan: stop where the named setup is proven wrong (else half the 20-day
+         *     volatility), kept to 2-8%, targets at 1.5R and 3R, size from your risk budget (capped by
+         *     max_position_pct). Educational only, not advice.
          */
         get: operations["stock_plan_v1_stocks__ticker__plan_get"];
         put?: never;
@@ -7333,6 +7355,11 @@ export interface components {
             entry_price: number;
             /** Shares */
             shares: number;
+            /**
+             * Stop Price
+             * @description Your stop; used for open risk
+             */
+            stop_price?: number | null;
             /** Ticker */
             ticker: string;
         };
@@ -7422,8 +7449,21 @@ export interface components {
             /** Ticker */
             ticker?: string | null;
         };
+        /** JournalStop */
+        JournalStop: {
+            /**
+             * Stop Price
+             * @description New stop; null clears it
+             */
+            stop_price?: number | null;
+        };
         /** JournalTrade */
         JournalTrade: {
+            /**
+             * At Risk
+             * @description Open trades: dollars lost if the stop hits, from the live price
+             */
+            at_risk?: number | null;
             /**
              * Auto Alerts
              * @description Premium: the stop and target price alerts HSF added for this open trade
@@ -7459,6 +7499,18 @@ export interface components {
              * @description scan, paper or api
              */
             source?: string | null;
+            /**
+             * Stop
+             * @description Open trades: the stop used for open risk (yours, else HSF's auto stop)
+             */
+            stop?: number | null;
+            /**
+             * Stop Price
+             * @description The stop you set (or the plan's, for paper fills)
+             */
+            stop_price?: number | null;
+            /** Stop Source */
+            stop_source?: ("yours" | "auto") | null;
             /** Ticker */
             ticker: string;
         };
@@ -11252,6 +11304,21 @@ export interface components {
              */
             avg_vs_spy_5d?: number | null;
             /**
+             * Dip 4 Rate
+             * @description % of matured picks whose low went 4% or more under entry within 5 days
+             */
+            dip_4_rate?: number | null;
+            /**
+             * Dip 8 Rate
+             * @description % of matured picks whose low went 8% or more under entry within 5 days
+             */
+            dip_8_rate?: number | null;
+            /**
+             * Dip Median
+             * @description Median lowest low within 5 days vs entry, % (negative = went against you)
+             */
+            dip_median?: number | null;
+            /**
              * Enough Data
              * @description At least min_picks matured picks; below that the numbers are null
              */
@@ -11301,6 +11368,11 @@ export interface components {
              * @description % of matured picks up after 5 days
              */
             up_rate?: number | null;
+            /**
+             * Winner Dip P80
+             * @description Among picks up after 5 days, 4 in 5 never dipped further than this, %
+             */
+            winner_dip_p80?: number | null;
             /** Worst */
             worst?: number | null;
             /**
@@ -12154,6 +12226,16 @@ export interface components {
         /** TradePlan */
         TradePlan: {
             /**
+             * Adr
+             * @description Average daily range (high minus low) over 14 completed sessions, $
+             */
+            adr?: number | null;
+            /**
+             * Capped By Position
+             * @description True when max_position_pct cut the share count
+             */
+            capped_by_position?: boolean | null;
+            /**
              * Chase Limit
              * @description Don't-chase price: scan price + half the planned risk per share
              */
@@ -12175,13 +12257,25 @@ export interface components {
             live_at?: string | null;
             /** Live Price */
             live_price?: number | null;
+            /** Max Position Pct */
+            max_position_pct?: number | null;
             /**
              * Moved Since Scan Pct
              * @description Live price vs scan price, %
              */
             moved_since_scan_pct?: number | null;
+            /**
+             * Position Pct Of Account
+             * @description Shares x entry as % of the account
+             */
+            position_pct_of_account?: number | null;
             /** Risk Budget */
             risk_budget: number;
+            /**
+             * Risk If Stopped
+             * @description Dollars lost if the stop hits: shares x risk per share
+             */
+            risk_if_stopped?: number | null;
             /** Risk Per Share */
             risk_per_share: number;
             /**
@@ -12189,12 +12283,25 @@ export interface components {
              * @description The price when the scan ran
              */
             scan_price?: number | null;
+            /** @description How past picks of the stop's setup moved against entry (setup record) */
+            setup_dips?: components["schemas"]["TradePlanDips"] | null;
             /** Shares */
             shares: number;
+            /**
+             * Shares By Risk
+             * @description Shares the risk budget alone allows
+             */
+            shares_by_risk?: number | null;
             /** Stop */
             stop: number;
+            /**
+             * Stop Adr
+             * @description Risk per share in ADRs; under 1 = inside a normal day's swing
+             */
+            stop_adr?: number | null;
             /** Stop Pct */
             stop_pct: number;
+            stop_rule?: components["schemas"]["TradePlanStopRule"] | null;
             /** Target R */
             target_r: number[];
             /** Targets */
@@ -12212,6 +12319,23 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** TradePlanDips */
+        TradePlanDips: {
+            /** Dip 4 Rate */
+            dip_4_rate?: number | null;
+            /** Dip 8 Rate */
+            dip_8_rate?: number | null;
+            /** Dip Median */
+            dip_median?: number | null;
+            /** Id */
+            id: string;
+            /** Matured */
+            matured: number;
+            /** Name */
+            name: string;
+            /** Winner Dip P80 */
+            winner_dip_p80?: number | null;
         };
         /** TradePlanLiquidity */
         TradePlanLiquidity: {
@@ -12235,6 +12359,37 @@ export interface components {
              * @description Live ask minus bid as % of the mid price; null without a quote
              */
             spread_pct?: number | null;
+        };
+        /** TradePlanStopRule */
+        TradePlanStopRule: {
+            /**
+             * Level
+             * @description The setup's level (20-day high cleared, 10-day average, today's open or 10-day low)
+             */
+            level?: number | null;
+            /**
+             * Rule
+             * @description Plain-language stop rule
+             */
+            rule: string;
+            /**
+             * Setup
+             * @description Named setup id the stop comes from
+             */
+            setup?: string | null;
+            /** Setup Name */
+            setup_name?: string | null;
+            /**
+             * Setup Stop Pct
+             * @description The setup stop's distance before the 2-8% clamp, %
+             */
+            setup_stop_pct?: number | null;
+            /**
+             * Source
+             * @description setup: where the named setup is proven wrong; volatility: half the 20-day volatility
+             * @enum {string}
+             */
+            source: "setup" | "volatility";
         };
         /** UnreadAlerts */
         UnreadAlerts: {
@@ -19118,6 +19273,67 @@ export interface operations {
             };
         };
     };
+    journal_stop_v1_journal__trade_id__stop_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trade_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalStop"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pro feature */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (or not yours) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
+    };
     legal_status_v1_legal_status_get: {
         parameters: {
             query?: never;
@@ -22831,6 +23047,8 @@ export interface operations {
             query?: {
                 account_size?: number;
                 risk_pct?: number;
+                /** @description Cap one position at this % of the account */
+                max_position_pct?: number | null;
             };
             header?: never;
             path: {
