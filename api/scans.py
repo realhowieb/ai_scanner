@@ -123,6 +123,7 @@ def _scan_row(o: Dict[str, Any]) -> Dict[str, Any]:
             "signals": [str(s) for s in o.get("signals") or []],
             "fading": bool(o.get("fading")),
             "rs_line_high": None if o.get("rs_line_high") is None else bool(o.get("rs_line_high")),
+            "named_setups": list(o.get("named_setups") or []),
             **{k: _num(o.get(k)) for k in SCAN_NUMBERS}}
 
 
@@ -131,9 +132,10 @@ def latest_scan(entitlements: Dict[str, bool], tier: str, *, limit: int, offset:
                 min_price: Optional[float] = None, max_price: Optional[float] = None,
                 min_rvol: Optional[float] = None, sector: Optional[str] = None,
                 size: Optional[str] = None, beating_spy: bool = False,
-                stocks_only: bool = False) -> Dict[str, Any]:
+                stocks_only: bool = False, named_setup: Optional[str] = None) -> Dict[str, Any]:
     from analytics.data_freshness import describe
     from api.sectors import cap_bucket, market_cap_for, sector_for
+    from scan.setups import SETUP_IDS, SETUP_NAMES
     from ui.entitlement_view import redact_prebreakout_rows
 
     cap = max_results_for(tier)
@@ -185,6 +187,13 @@ def latest_scan(entitlements: Dict[str, bool], tier: str, *, limit: int, offset:
             opps = [o for o in opps if id(o) in picked]
     elif signal:
         opps = [o for o in opps if signal in (o.get("signals") or [])]
+    # Setup filter choices: how many of the plan's rows match each named setup (before that filter).
+    setup_counts: Dict[str, int] = {}
+    for o in opps[:cap]:
+        for n in o.get("named_setups") or []:
+            setup_counts[n["id"]] = setup_counts.get(n["id"], 0) + 1
+    if named_setup:
+        opps = [o for o in opps if any(n.get("id") == named_setup for n in o.get("named_setups") or [])]
     if beating_spy:
         # Up more than SPY over the last 20 sessions; a row without the number never passes.
         opps = [o for o in opps if (_num(o.get("rs_20d")) or 0.0) > 0.0]
@@ -221,6 +230,7 @@ def latest_scan(entitlements: Dict[str, bool], tier: str, *, limit: int, offset:
             'freshness': run_freshness(runs[0]),
             "previous_scan_at": _iso(runs[1]["created_at"]) if prev_rank is not None else None,
             "sectors": [{"sector": k, "count": v} for k, v in sorted(sector_counts.items(), key=lambda kv: (-kv[1], kv[0]))],
+            "named_setup_counts": [{"id": i, "name": SETUP_NAMES[i], "count": setup_counts.get(i, 0)} for i in SETUP_IDS],
             "setups": [{**_scan_row(o), "rank": rank.get(id(o)), "sector": sector_of[id(o)], "market_cap": cap_of[id(o)],
                         "previous_rank": (prev_rank or {}).get(str(o.get("ticker") or "").upper()),
                         "pickup": pickup_of.get(str(o.get("ticker") or "").upper())}

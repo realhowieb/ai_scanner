@@ -18,6 +18,8 @@ import { PickedCell } from "./Pickup";
 import { SaveToWatchlistButton } from "./SaveToWatchlist";
 import { OpenInWebull } from "./OpenInWebull";
 import { DailySpark, PreBreakoutMeter, RvolMeter, useDailySparks, useNewsFlags } from "./Sparks";
+import { SetupChips, useSetupRecord } from "./NamedSetups";
+import type { SetupRecord } from "./NamedSetups";
 
 /** `scan_last`: the scan's price when Last comes from a live trade (withLiveQuotes). */
 type Row = Schemas["ScanSetup"] & { scan_last?: number | null };
@@ -33,6 +35,7 @@ const col = createColumnHelper<typeof features, Row>();
 const upDown = (v: number | null | undefined) => (v ?? 0) > 0 ? "up" : (v ?? 0) < 0 ? "down" : "";
 
 const HINTS: Record<string, [string, ReactNode]> = {
+  setup: ["Setup", "Named setups are short lists of plain rules, such as \"at the 20-day high on 1.5x volume\". Tap one to see each rule checked and how that setup has done so far. Rows that match none show the scan's signal instead."],
   score: ["HSF Score", "An opportunity ranking from 0 to 100 that blends trend, momentum, volume and setup quality. It is not a probability of profit."],
   rvol: ["Relative volume", "Today's volume compared with the stock's recent average. 2.0 means twice as much trading as usual; the bar turns amber from 1.5."],
   vs_spy: ["vs SPY", "Relative strength: the stock's move over the last 20 sessions minus SPY's over the same days. +8% means it beat the market by 8 points. RS high means the stock-vs-SPY line is at its best level in 50 sessions, often a sign big buyers are in before the price breaks out."],
@@ -48,7 +51,7 @@ type NewsFlag = Schemas["NewsFlag"];
  * aren't a slice of the ranked list (the Scanner's Watchlist tab). */
 type Ranks = Record<string, number | null>;
 type Ctx = { scanId?: string; numbered: boolean; offset: number; sparks: boolean; series: Record<string, number[]>; news: Record<string, NewsFlag>; choose: (ticker: string) => ReactNode; ranks?: Ranks; auto?: Set<string>;
-  compared?: boolean; onView?: (row: Row) => void };
+  compared?: boolean; onView?: (row: Row) => void; record?: SetupRecord | null };
 const TableCtx = createContext<Ctx>({ numbered: true, offset: 0, sparks: false, series: {}, news: {}, choose: () => null });
 const NOT_RANKED = "Not ranked in the latest scan";
 /** Unranked and not auto-scored: no score to show. */
@@ -122,9 +125,13 @@ function RankCell({ row }: { row: { index: number; original: Row } }) {
   if (c.ranks) { const r = c.ranks[row.original.ticker]; return r == null ? "—" : `#${r}`; }
   return c.numbered ? c.offset + row.index + 1 : "";
 }
+/** Named rules-based setups when the row matches any (tap for the rules), else the scan's signal label. */
+function SetupLabel({ r, record }: { r: Row; record?: SetupRecord | null }) {
+  return r.named_setups?.length ? <SetupChips setups={r.named_setups} ticker={r.ticker} record={record} /> : <Pill>{setupLabel(r.primary_setup)}</Pill>;
+}
 function SetupCell({ row }: { row: { original: Row } }) {
   const c = useCtx();
-  return isUnranked(c.ranks, row.original.ticker, c.auto) ? <span className="cap">—</span> : <Pill>{setupLabel(row.original.primary_setup)}</Pill>;
+  return isUnranked(c.ranks, row.original.ticker, c.auto) ? <span className="cap">—</span> : <SetupLabel r={row.original} record={c.record} />;
 }
 function ScoreCell({ row }: { row: { original: Row } }) {
   const c = useCtx(); const t = row.original.ticker;
@@ -193,7 +200,9 @@ export function SetupTable({ rows, offset = 0, premium, numbered = true, sparks 
   const series = useDailySparks(sparks && visible("spark") ? rows.map((r) => r.ticker) : []);
   const news = useNewsFlags(sparks ? rows.map((r) => r.ticker) : []);
 
-  const ctx = { scanId, numbered, offset, sparks, series, news, choose, ranks, auto, compared, onView };
+  // The setups' record for the chips' popovers, only when some row has a named setup.
+  const record = useSetupRecord(rows.some((r) => r.named_setups?.length)).data;
+  const ctx = { scanId, numbered, offset, sparks, series, news, choose, ranks, auto, compared, onView, record };
   // The Sector column shows once the rows carry sectors (current scans only).
   const showSector = sparks && !ranks && rows.some((r) => r.sector);
   // Picked up shows on the latest market scan's rows (they carry a pickup), not saved runs or watchlists.
@@ -274,7 +283,7 @@ export function SetupTable({ rows, offset = 0, premium, numbered = true, sparks 
               <OpenInWebull ticker={r.ticker} compact />
             </div>
             <div className="sc-tags">
-              {visible("setup") && !isUnranked(ranks, r.ticker, auto) && <Pill>{setupLabel(r.primary_setup)}</Pill>}
+              {visible("setup") && !isUnranked(ranks, r.ticker, auto) && <SetupLabel r={r} record={record} />}
               {!ranks && <RankMove row={r} compared={compared} />}
               {r.fading && <Pill tone="warn">Fading</Pill>}
               <NewsMark ticker={r.ticker} flag={news[r.ticker]} />

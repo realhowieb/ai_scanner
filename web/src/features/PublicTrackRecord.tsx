@@ -13,6 +13,8 @@ import { EmailSignup } from "@/features/EmailSignup";
 import { ConditionPill } from "@/features/MarketCondition";
 import { PublicFooter, PublicHeader, useLandingVisit } from "@/features/Landing";
 import { setupLabel } from "@/lib/format";
+import { SetupRecordTable } from "@/features/NamedSetups";
+import type { SetupRecord } from "@/features/NamedSetups";
 import { track } from "@/lib/funnel";
 
 type Rec = Schemas["PublicRecord"];
@@ -130,7 +132,7 @@ function Picks({ picks, perDay }: { picks: Pick[]; perDay: number }) {
   );
 }
 
-export function PublicTrackRecordView({ record }: { record: Rec | null }) {
+export function PublicTrackRecordView({ record, setups = null }: { record: Rec | null; setups?: SetupRecord | null }) {
   useLandingVisit("results");
   return (
     <div className="pub">
@@ -148,6 +150,7 @@ export function PublicTrackRecordView({ record }: { record: Rec | null }) {
           record.summary.picks === 0 ? <section className="card"><p className="body-sm">No picks have finished their 5 trading days yet. Check back soon.</p></section> : (
             <>
               <Summary r={record} />
+              {setups && setups.setups.some((x) => x.picks > 0) && <SetupRecordTable record={setups} />}
               <ByCondition r={record} />
               <Picks picks={record.recent} perDay={record.top_per_day} />
             </>

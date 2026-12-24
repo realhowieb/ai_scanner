@@ -245,6 +245,24 @@ await step("Day Trader shows ADR used (today's range vs the 14-day ADR)", async 
     table ? `ADR used header ${header}, filter ${filter}, ${banded} rows banded` : "no rows right now");
 });
 
+await step("Scanner shows named setups with their rules checked", async () => {
+  // Setup rules filter; a setup chip opens its rule checklist (scan.setups). No chips when no row matches.
+  await page.goto(`${BASE}/scanner`);
+  await page.locator("table .tk").first().waitFor({ timeout: 60_000 });
+  const filter = await page.getByLabel("Setup rules").count();
+  const chips = await page.locator("table .setup-chip").count();
+  let rules = 0;
+  if (chips) {
+    await page.locator("table .setup-chip").first().click();
+    await page.locator(".setup-pop .setup-rules li").first().waitFor({ timeout: 10_000 });
+    rules = await page.locator(".setup-pop .setup-rules li").count();
+    await shot(page, "journey-1e-scanner-setup-rules");
+    await page.keyboard.press("Escape");
+  }
+  check("Scanner shows named setups with their rules checked", filter > 0 && (!chips || rules > 0),
+    `filter ${filter}, ${chips} setup chips${chips ? `, first shows ${rules} rules` : ""}`);
+});
+
 await step("Day Trader shows Moving now (stocks spotted as a move starts)", async () => {
   // /v1/day-trader/moving-now; titled "Spotted today" outside spotting hours. Empty lists show the rule.
   await page.goto(`${BASE}/day-trader`);
