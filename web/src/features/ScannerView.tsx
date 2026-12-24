@@ -63,6 +63,11 @@ type Signal = "golden_cross" | "breakout" | "prebreakout" | "gapper" | "gainer" 
 export const CAP_SIZES = [["micro", "Micro (<$300M)"], ["small", "Small ($300M-2B)"], ["mid", "Mid ($2-10B)"],
   ["large", "Large ($10-200B)"], ["mega", "Mega ($200B+)"]] as const;
 
+/** Named rules-based setups (GET /v1/scans/latest `named_setup`). */
+export const NAMED_SETUPS = [["breakout", "Breakout"], ["pullback", "Pullback in uptrend"], ["gap_and_go", "Gap and go"],
+  ["coiled", "Coiled near high"], ["golden_cross", "Golden cross"], ["oversold_bounce", "Oversold bounce"]] as const;
+type NamedSetupId = (typeof NAMED_SETUPS)[number][0];
+
 export function readFilters(sp: URLSearchParams) {
   const sig = sp.get("signal") || "";
   const signal = (SIGNALS.some((s) => s.id === sig) ? sig : "") as Signal | "";
@@ -78,6 +83,7 @@ export function readFilters(sp: URLSearchParams) {
   return {
     // Any sector name the API listed; an unknown one just matches nothing.
     sector: (sp.get("sector") || "").slice(0, 64),
+    setup: (NAMED_SETUPS.some(([id]) => id === sp.get("setup")) ? sp.get("setup") : "") as NamedSetupId | "",
     cap: (CAP_SIZES.some(([id]) => id === sp.get("cap")) ? sp.get("cap") : "") as (typeof CAP_SIZES)[number][0] | "",
     /** Only setups up more than SPY over the last 20 sessions. */
     spy: sp.get("spy") === "beat" ? "beat" as const : "" as const,
@@ -114,10 +120,11 @@ export function ScannerView() {
   const sort: Sort = f.sort === "prob" && !premium ? "score" : f.sort;
   const band = PRICE_BANDS.find(([id]) => id === f.price)!;
   const [, , minPrice, maxPrice] = band;
-  const key = lockedSignal ? null : `scan:${scanSignal}:${f.minScore}:${f.size}:${f.page}:${sort}:${f.price}:${f.rvol}:${f.sector}:${f.cap}:${f.spy}`;
+  const key = lockedSignal ? null : `scan:${scanSignal}:${f.minScore}:${f.size}:${f.page}:${sort}:${f.price}:${f.rvol}:${f.sector}:${f.cap}:${f.spy}:${f.setup}`;
   const filterQuery = { min_score: f.minScore, ...(scanSignal ? { signal: scanSignal } : {}), ...(sort !== "score" ? { sort } : {}),
     ...(minPrice != null ? { min_price: minPrice } : {}), ...(maxPrice != null ? { max_price: maxPrice } : {}), ...(f.rvol ? { min_rvol: f.rvol } : {}),
-    ...(f.sector ? { sector: f.sector } : {}), ...(f.cap ? { cap: f.cap } : {}), ...(f.spy ? { beating_spy: true } : {}) };
+    ...(f.sector ? { sector: f.sector } : {}), ...(f.cap ? { cap: f.cap } : {}), ...(f.spy ? { beating_spy: true } : {}),
+    ...(f.setup ? { named_setup: f.setup } : {}) };
   const { data, error, loading, refreshing, updatedAt, reload } = useApi(key, (signal) =>
     unwrap(api.GET("/v1/scans/latest", { params: { query: { limit: f.size, offset, ...filterQuery } }, signal })));
   useAutoRefresh(reload, { enabled: key !== null });
@@ -146,14 +153,14 @@ export function ScannerView() {
   const plural = (n: number) => `${n} setup${n === 1 ? "" : "s"}`;
   // total counts what the filters left; the headline counts the whole scan and names the filter's share.
   const scanTotal = data ? (data.scan_total ?? data.total) : 0;
-  const narrowing = Boolean(f.minScore || f.price || f.rvol || f.sector || f.cap || f.spy);
+  const narrowing = Boolean(f.minScore || f.price || f.rvol || f.sector || f.cap || f.spy || f.setup);
   const filterName = f.signal ? SIGNALS.find((s) => s.id === f.signal)?.label : narrowing ? "match your filters" : "";
   const filtered = Boolean(data && filterName && scanTotal !== data.total);
   const earnWindow = ef.when === "week" ? "in the next 7 days" : EARNINGS_WHEN.find((w) => w.id === ef.when)!.label.toLowerCase();
   const countText = !data ? "" : earnings
     ? `${plural(scanTotal)} ranked${earn.data ? ` · ${earn.data.total} report ${earnWindow}` : ""}`
     : `${plural(scanTotal)} ranked${filtered ? ` · ${data.total} ${filterName}` : ""}`;
-  const resetAll = { signal: "", min: 0, sort: "score", size: 25, page: 1, when: "", etime: "", all: 0, eview: "", price: "", rvol: 0, wl: "", sector: "", cap: "", spy: "" };
+  const resetAll = { signal: "", min: 0, sort: "score", size: 25, page: 1, when: "", etime: "", all: 0, eview: "", price: "", rvol: 0, wl: "", sector: "", cap: "", spy: "", setup: "" };
 
 
   return (
@@ -192,6 +199,15 @@ export function ScannerView() {
       {watchlist && wl.chosen && <WatchlistControls all={wl.all} chosenId={wl.chosen?.id ?? null} sort={sort}
         sorts={SORTS.filter((x) => !("feature" in x) || can(x.feature))} onPick={(id) => set({ wl: id })} onSort={(next) => set({ sort: next })} />}
       {!ownRows && <section aria-label="Filters" className="filters scanner-filters">
+        <label className="inline-field">Setup rules
+          <select value={f.setup} onChange={(e) => set({ setup: e.target.value })}>
+            <option value="">Any</option>
+            {NAMED_SETUPS.map(([id, label]) => {
+              const n = data?.named_setup_counts?.find((x) => x.id === id)?.count;
+              return <option key={id} value={id}>{label}{n != null ? ` (${n})` : ""}</option>;
+            })}
+          </select>
+        </label>
         <label className="inline-field">Min HSF Score
           <select value={f.minScore} onChange={(e) => set({ min: Number(e.target.value) })}>
             {MIN_SCORES.map((m) => <option key={m} value={m}>{m === 0 ? "Any" : `${m}+`}</option>)}
@@ -274,7 +290,7 @@ export function ScannerView() {
         </Empty></Card>
       ) : data && data.setups.length === 0 ? (
         <Card><Empty title={f.signal || narrowing ? "No setups match these filters." : "The latest scan has no ranked setups."}>
-          {(f.signal || narrowing) ? <button type="button" className="btn" onClick={() => set({ signal: "", min: 0, price: "", rvol: 0, sector: "", cap: "", spy: "" })}>Clear filters</button> : null}
+          {(f.signal || narrowing) ? <button type="button" className="btn" onClick={() => set({ signal: "", min: 0, price: "", rvol: 0, sector: "", cap: "", spy: "", setup: "" })}>Clear filters</button> : null}
         </Empty></Card>
       ) : data ? (
         <section className={`card flush${loading || refreshing ? " dim" : ""}`} aria-busy={loading || refreshing}>

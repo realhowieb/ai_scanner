@@ -232,7 +232,7 @@ class Setup(BaseModel):
     gap_pct: Optional[float] = None
     rvol: Optional[float] = None
     prob: Optional[float] = Field(default=None, description="PreBreakout model output; null below Premium")
-    named_setups: List[NamedSetup] = Field(default=[], description=(
+    named_setups: Optional[List[NamedSetup]] = Field(default=None, description=(
         "Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)"))
 
 
@@ -459,7 +459,7 @@ class LatestScan(BaseModel):
         "ISO time of the scan that previous_rank compares with; null when there is none (no row is new then)"))
     sectors: List[SectorCount] = Field(default=[], description=(
         "Sectors among the plan's rows that pass the other filters, most first; the Sector filter's choices"))
-    named_setup_counts: List[NamedSetupCount] = Field(default=[], description=(
+    named_setup_counts: Optional[List[NamedSetupCount]] = Field(default=None, description=(
         "Each named setup with how many of the plan's rows match it; the Setup filter's choices"))
     setups: List[ScanSetup] = []
 

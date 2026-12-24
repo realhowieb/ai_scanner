@@ -3043,6 +3043,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/setups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Named rules-based setups and how each has done (public)
+         * @description Every named setup's plain rules, and its record so far: each stock counted once per
+         *     setup per day, scored from that day's close to 5 trading days later (best high for
+         *     "reached +4%"), vs SPY over the same days, losers included. Fewer than min_picks
+         *     matured picks shows the count only. Ordered by number of picks, never by results.
+         */
+        get: operations["public_setups_v1_public_setups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/social/{kind}/{week}": {
         parameters: {
             query?: never;
@@ -7521,6 +7544,11 @@ export interface components {
              */
             max_results: number;
             /**
+             * Named Setup Counts
+             * @description Each named setup with how many of the plan's rows match it; the Setup filter's choices
+             */
+            named_setup_counts?: components["schemas"]["NamedSetupCount"][] | null;
+            /**
              * Previous Scan At
              * @description ISO time of the scan that previous_rank compares with; null when there is none (no row is new then)
              */
@@ -8096,6 +8124,43 @@ export interface components {
             start_within_business_days: number;
             /** Support Email */
             support_email: string;
+        };
+        /** NamedSetup */
+        NamedSetup: {
+            /**
+             * Id
+             * @description breakout, pullback, gap_and_go, coiled, golden_cross or oversold_bounce
+             */
+            id: string;
+            /**
+             * Matched
+             * @default true
+             */
+            matched: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: components["schemas"]["SetupRuleCheck"][];
+            /**
+             * Summary
+             * @description The setup in one sentence
+             */
+            summary: string;
+        };
+        /** NamedSetupCount */
+        NamedSetupCount: {
+            /**
+             * Count
+             * @description Rows the plan sees that match this setup (before the setup filter)
+             */
+            count: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** NewSince */
         NewSince: {
@@ -10784,6 +10849,11 @@ export interface components {
             market_cap?: number | null;
             /** N Signals */
             n_signals?: number | null;
+            /**
+             * Named Setups
+             * @description Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)
+             */
+            named_setups?: components["schemas"]["NamedSetup"][] | null;
             /** @description When HSF picked this stock up; null when unknown */
             pickup?: components["schemas"]["Pickup"] | null;
             /**
@@ -11093,6 +11163,11 @@ export interface components {
             last?: number | null;
             /** N Signals */
             n_signals?: number | null;
+            /**
+             * Named Setups
+             * @description Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)
+             */
+            named_setups?: components["schemas"]["NamedSetup"][] | null;
             /** Primary Setup */
             primary_setup?: string | null;
             /**
@@ -11145,6 +11220,112 @@ export interface components {
              * @description Highest HSF Score among them
              */
             top_ticker?: string | null;
+        };
+        /** SetupRecord */
+        SetupRecord: {
+            /** Generated At */
+            generated_at?: string | null;
+            /** Hit Threshold Pct */
+            hit_threshold_pct: number;
+            /** Horizon Days */
+            horizon_days: number;
+            /** Min Picks */
+            min_picks: number;
+            /** Rules Version */
+            rules_version: string;
+            /**
+             * Setups
+             * @default []
+             */
+            setups: components["schemas"]["SetupRecordRow"][];
+        };
+        /** SetupRecordRow */
+        SetupRecordRow: {
+            /**
+             * Avg Return 5D
+             * @description Average close-to-close move over 5 trading days, %
+             */
+            avg_return_5d?: number | null;
+            /**
+             * Avg Vs Spy 5D
+             * @description Average 5-day move minus SPY's over the same days, points
+             */
+            avg_vs_spy_5d?: number | null;
+            /**
+             * Enough Data
+             * @description At least min_picks matured picks; below that the numbers are null
+             */
+            enough_data: boolean;
+            /** First Day */
+            first_day?: string | null;
+            /**
+             * Hit Rate
+             * @description % of matured picks whose best high reached +4% within 5 days
+             */
+            hit_rate?: number | null;
+            /** Id */
+            id: string;
+            /** Last Day */
+            last_day?: string | null;
+            /**
+             * Matured
+             * @description Picks whose 5 trading days are over
+             */
+            matured: number;
+            /** Median Return 5D */
+            median_return_5d?: number | null;
+            /** Name */
+            name: string;
+            /** Pending */
+            pending: number;
+            /**
+             * Picks
+             * @description Sightings: each stock once per setup per trading day
+             */
+            picks: number;
+            /**
+             * Recomputed
+             * @description Picks rebuilt from saved past scans rather than tagged live
+             * @default 0
+             */
+            recomputed: number;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: string[];
+            /** Summary */
+            summary: string;
+            /**
+             * Up Rate
+             * @description % of matured picks up after 5 days
+             */
+            up_rate?: number | null;
+            /** Worst */
+            worst?: number | null;
+            /**
+             * Worst 5Pct
+             * @description 5th percentile of the 5-day move, %
+             */
+            worst_5pct?: number | null;
+        };
+        /** SetupRuleCheck */
+        SetupRuleCheck: {
+            /**
+             * Label
+             * @description The rule in plain words
+             */
+            label: string;
+            /**
+             * Passed
+             * @description True/False; null when the scan lacked the number
+             */
+            passed?: boolean | null;
+            /**
+             * Value
+             * @description The actual number behind the rule, formatted
+             */
+            value?: string | null;
         };
         /** SignupBody */
         SignupBody: {
@@ -12694,6 +12875,11 @@ export interface components {
             market_cap?: number | null;
             /** N Signals */
             n_signals?: number | null;
+            /**
+             * Named Setups
+             * @description Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)
+             */
+            named_setups?: components["schemas"]["NamedSetup"][] | null;
             /** @description When HSF picked this stock up; null when unknown */
             pickup?: components["schemas"]["Pickup"] | null;
             /**
@@ -21331,6 +21517,49 @@ export interface operations {
             };
         };
     };
+    public_setups_v1_public_setups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupRecord"];
+                };
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Setups unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     social_post_v1_public_social__kind___week__get: {
         parameters: {
             query?: never;
@@ -22054,6 +22283,8 @@ export interface operations {
                 beating_spy?: boolean;
                 /** @description Leave ETFs out (Today's Top setups and the starter watchlist do) */
                 stocks_only?: boolean;
+                /** @description Only stocks matching this named rules-based setup (see /v1/setups) */
+                named_setup?: string | null;
                 /** @description Only setups of this company size by market cap: micro <$300M, small $300M-2B, mid $2-10B, large $10-200B, mega $200B+ */
                 cap?: ("micro" | "small" | "mid" | "large" | "mega") | null;
             };

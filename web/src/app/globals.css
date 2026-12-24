@@ -1642,3 +1642,14 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 .adr-room { color: var(--up); }
 .adr-near { color: var(--amber); }
 .adr-past { color: var(--down); }
+
+/* Named rules-based setups (NamedSetups.tsx) */
+.setup-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.chip.setup-chip { min-height: 26px; padding: 0 10px; font-size: 12px; border-color: var(--info-line); background: var(--info-bg); color: var(--info-text); }
+.chip.setup-chip:hover, .chip.setup-chip[data-state="open"] { border-color: var(--accent); }
+.setup-pop { max-width: min(380px, calc(100vw - 24px)); }
+.setup-rules { list-style: none; margin: 8px 0; padding: 0; }
+.setup-rules li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.setup-rule-label { color: var(--text-2); }
+.setup-record-line { margin: 6px 0; }
+.setup-record th[scope="row"] { font-weight: 600; text-align: left; white-space: nowrap; }

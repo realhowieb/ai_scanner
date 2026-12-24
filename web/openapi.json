@@ -9784,6 +9784,21 @@
       "title": "Max Results",
       "type": "integer"
      },
+     "named_setup_counts": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NamedSetupCount"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Each named setup with how many of the plan's rows match it; the Setup filter's choices",
+      "title": "Named Setup Counts"
+     },
      "previous_scan_at": {
       "anyOf": [
        {
@@ -11153,6 +11168,68 @@
      "support_email"
     ],
     "title": "MyRefunds",
+    "type": "object"
+   },
+   "NamedSetup": {
+    "properties": {
+     "id": {
+      "description": "breakout, pullback, gap_and_go, coiled, golden_cross or oversold_bounce",
+      "title": "Id",
+      "type": "string"
+     },
+     "matched": {
+      "default": true,
+      "title": "Matched",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SetupRuleCheck"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "summary": {
+      "description": "The setup in one sentence",
+      "title": "Summary",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary"
+    ],
+    "title": "NamedSetup",
+    "type": "object"
+   },
+   "NamedSetupCount": {
+    "properties": {
+     "count": {
+      "description": "Rows the plan sees that match this setup (before the setup filter)",
+      "title": "Count",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "count"
+    ],
+    "title": "NamedSetupCount",
     "type": "object"
    },
    "NewSince": {
@@ -18109,6 +18186,21 @@
       ],
       "title": "N Signals"
      },
+     "named_setups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NamedSetup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)",
+      "title": "Named Setups"
+     },
      "pickup": {
       "anyOf": [
        {
@@ -18856,6 +18948,21 @@
       ],
       "title": "N Signals"
      },
+     "named_setups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NamedSetup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)",
+      "title": "Named Setups"
+     },
      "primary_setup": {
       "anyOf": [
        {
@@ -18996,6 +19103,255 @@
      "count"
     ],
     "title": "SetupMixRow",
+    "type": "object"
+   },
+   "SetupRecord": {
+    "properties": {
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "hit_threshold_pct": {
+      "title": "Hit Threshold Pct",
+      "type": "number"
+     },
+     "horizon_days": {
+      "title": "Horizon Days",
+      "type": "integer"
+     },
+     "min_picks": {
+      "title": "Min Picks",
+      "type": "integer"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "string"
+     },
+     "setups": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SetupRecordRow"
+      },
+      "title": "Setups",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rules_version",
+     "min_picks",
+     "hit_threshold_pct",
+     "horizon_days"
+    ],
+    "title": "SetupRecord",
+    "type": "object"
+   },
+   "SetupRecordRow": {
+    "properties": {
+     "avg_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Average close-to-close move over 5 trading days, %",
+      "title": "Avg Return 5D"
+     },
+     "avg_vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Average 5-day move minus SPY's over the same days, points",
+      "title": "Avg Vs Spy 5D"
+     },
+     "enough_data": {
+      "description": "At least min_picks matured picks; below that the numbers are null",
+      "title": "Enough Data",
+      "type": "boolean"
+     },
+     "first_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Day"
+     },
+     "hit_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "% of matured picks whose best high reached +4% within 5 days",
+      "title": "Hit Rate"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "last_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Day"
+     },
+     "matured": {
+      "description": "Picks whose 5 trading days are over",
+      "title": "Matured",
+      "type": "integer"
+     },
+     "median_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Return 5D"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pending": {
+      "title": "Pending",
+      "type": "integer"
+     },
+     "picks": {
+      "description": "Sightings: each stock once per setup per trading day",
+      "title": "Picks",
+      "type": "integer"
+     },
+     "recomputed": {
+      "default": 0,
+      "description": "Picks rebuilt from saved past scans rather than tagged live",
+      "title": "Recomputed",
+      "type": "integer"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "up_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "% of matured picks up after 5 days",
+      "title": "Up Rate"
+     },
+     "worst": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst"
+     },
+     "worst_5pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "5th percentile of the 5-day move, %",
+      "title": "Worst 5Pct"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "picks",
+     "matured",
+     "pending",
+     "enough_data"
+    ],
+    "title": "SetupRecordRow",
+    "type": "object"
+   },
+   "SetupRuleCheck": {
+    "properties": {
+     "label": {
+      "description": "The rule in plain words",
+      "title": "Label",
+      "type": "string"
+     },
+     "passed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "True/False; null when the scan lacked the number",
+      "title": "Passed"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The actual number behind the rule, formatted",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "SetupRuleCheck",
     "type": "object"
    },
    "SignupBody": {
@@ -22809,6 +23165,21 @@
        }
       ],
       "title": "N Signals"
+     },
+     "named_setups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NamedSetup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)",
+      "title": "Named Setups"
      },
      "pickup": {
       "anyOf": [
@@ -33463,6 +33834,41 @@
     "summary": "Whether the email list form is open"
    }
   },
+  "/v1/public/setups": {
+   "get": {
+    "description": "Every named setup's plain rules, and its record so far: each stock counted once per\nsetup per day, scored from that day's close to 5 trading days later (best high for\n\"reached +4%\"), vs SPY over the same days, losers included. Fewer than min_picks\nmatured picks shows the count only. Ordered by number of picks, never by results.",
+    "operationId": "public_setups_v1_public_setups_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetupRecord"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     },
+     "503": {
+      "description": "Setups unavailable"
+     }
+    },
+    "summary": "Named rules-based setups and how each has done (public)"
+   }
+  },
   "/v1/public/social/{kind}/{week}": {
    "get": {
     "description": "The stored post, or the next one of that kind (nothing else is composed on request).",
@@ -34382,6 +34788,25 @@
        "description": "Leave ETFs out (Today's Top setups and the starter watchlist do)",
        "title": "Stocks Only",
        "type": "boolean"
+      }
+     },
+     {
+      "description": "Only stocks matching this named rules-based setup (see /v1/setups)",
+      "in": "query",
+      "name": "named_setup",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(breakout|pullback|gap_and_go|coiled|golden_cross|oversold_bounce)$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only stocks matching this named rules-based setup (see /v1/setups)",
+       "title": "Named Setup"
       }
      },
      {

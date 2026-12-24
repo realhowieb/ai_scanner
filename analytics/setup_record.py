@@ -59,8 +59,15 @@ def sightings_from_rows(rows: Sequence[Dict[str, Any]], *, run_id: Any, created_
         t = str(r.get("Ticker") or r.get("ticker") or "").strip().upper()
         if t:
             by_ticker.setdefault(t, []).append(r)
+    from ui.results_intelligence import _row_to_signal_fields
+
     out = []
     for t, trs in by_ticker.items():
+        try:  # same rule as the Scanner ranking: a likely unadjusted split is not a setup
+            if any(_row_to_signal_fields(r)["split_suspect"] for r in trs):
+                continue
+        except Exception:  # noqa: BLE001
+            pass
         price = next((_num(r.get("Last")) for r in trs if _num(r.get("Last"))), None)
         for s in merge(trs):
             out.append({"ticker": t, "setup": s["id"], "entry_day": day, "first_seen_at": created_at,
