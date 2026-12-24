@@ -117,7 +117,7 @@ def score_pending(max_rows: int = 1500) -> int:
     try:
         from data.price_alpaca import download_multi_alpaca
 
-        bars = download_multi_alpaca(sorted(set(symbols) | {BENCHMARK}), period="90d", interval="1d",
+        bars = download_multi_alpaca(sorted(set(symbols) | {BENCHMARK}), period="200d", interval="1d",
                                      prepost=False, timeout_s=25.0) or {}
     except Exception:  # noqa: BLE001
         return 0
