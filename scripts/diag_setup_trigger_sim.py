@@ -9,8 +9,10 @@ Rules, fixed before the run (nothing is tuned to these results):
   Lists, built from daily bars up to and including the prior session (D-1):
     S  "From the Scanner": tickers in the last saved market scan of D-1 whose rows match the
        named setups coiled or pullback (scan.setups rules), or sit 0.5-3% under the 20-day high.
-    U  "Whole market": every liquid name (price >= $1, 20-day avg dollar volume >= $5M) within
-       3% of its 20-day high whose last 10 closes span <= 6% (a coil), not counting S names.
+    U  "Whole market": every liquid name (price >= $1, 20-day avg dollar volume >= $5M), not counting
+       S names, that is either a coil (within 3% of its 20-day high, last 10 closes span <= 6%) or a
+       pullback (above its 50-day average, up over 20 sessions, within 2% of its 10-day average,
+       at least 3% under its 20-day high), all from daily bars through D-1.
   Trigger level:
     coil / near-high names: the 20-day high (highest high of the 20 sessions through D-1).
     pullback names: D-1's high.
@@ -33,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-SESSIONS = 25
+SESSIONS = 45
 OPEN = dt.time(9, 30)
 CLOSE = dt.time(16, 0)
 MIN_PRICE = 1.0
@@ -86,7 +88,7 @@ def main() -> int:
     print(f"alpaca feed={get_alpaca_data_feed()}")
 
     # ---- saved market scans ----
-    runs = market_runs(list_runs(limit=600, include_snapshots=True, username=MARKET_USER) or [])
+    runs = market_runs(list_runs(limit=1500, include_snapshots=True, username=MARKET_USER) or [])
     days = []
     for r in runs:
         d = r["created_at"].astimezone(ET).date()
@@ -169,7 +171,8 @@ def main() -> int:
             if abs(b[1] / a[4] - 1) > 0.4:
                 return None
         closes10 = [b[4] for b in bars[idx - 10:idx]]
-        return {"pc": prev[4], "ph": prev[2], "hi20": max(b[2] for b in hist),
+        sma50 = stats.mean(b[4] for b in bars[max(0, idx - 50):idx]) if idx >= 50 else None
+        return {"sma50": sma50, "sma10": stats.mean(closes10), "c20": bars[idx - 21][4],"pc": prev[4], "ph": prev[2], "hi20": max(b[2] for b in hist),
                 "range10": (max(closes10) / min(closes10) - 1) * 100,
                 "av": stats.mean(b[5] for b in hist), "adv": stats.mean(b[4] * b[5] for b in hist),
                 "close": today[4], "fwd": bars[idx + 1: idx + 6]}
@@ -205,6 +208,9 @@ def main() -> int:
                 continue
             if c["pc"] / c["hi20"] >= NEAR_HIGH and c["range10"] <= COIL_RANGE:
                 cand[s] = ("U", "coil", c["hi20"])
+            elif (c["sma50"] and c["pc"] > c["sma50"] and c["pc"] > c["c20"]
+                  and abs(c["pc"] / c["sma10"] - 1) * 100 <= 2.0 and c["pc"] / c["hi20"] <= 0.97):
+                cand[s] = ("U", "pullback", c["ph"])
         need = sorted(set(cand) | {p["t"] for p in pickup_by_day.get(day, [])} | {"SPY"})
         s0 = dt.datetime.combine(day, OPEN, ET).astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
         s1 = dt.datetime.combine(day, CLOSE, ET).astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
