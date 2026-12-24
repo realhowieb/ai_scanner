@@ -113,7 +113,7 @@ describe("Research CSV (Premium)", () => {
     expect(wl.rows[0]).toEqual(["AAA", 81, "Breakout", 3, 12.5, 2.5, "latest trade", "2026-10-01", 10, "=cmd", "2026-11-02T13:00:00Z"]);
     expect(wl.rows[1]!.slice(0, 7)).toEqual(["BBB", null, "", null, null, null, ""]);
     const j = journalCsv([{ id: 1, ticker: "AAA", open: false, shares: 10, entry_price: 10, exit_price: 11, mark: 11, pnl: 10, pnl_pct: 10, source: "scan", entered_at: "a", closed_at: "b" }]);
-    expect(j.rows[0]).toEqual(["AAA", "Closed", "scan", 10, 10, "a", 11, "b", 11, 10, 10]);
+    expect(j.rows[0]).toEqual(["AAA", "Closed", "scan", 10, 10, "a", 11, "b", 11, null, null, 10, 10]);
     const tr = trackRecordCsv([
       { ...trackDefaults, ranking: "breakout", ranking_label: "Breakout", horizon_days: 5, avg_excess_return: 0.0123, median_excess_return: 0.01, win_rate: 0.55, sample_size: 400, runs_used: 40, benchmark: "SPY", sufficient: true },
       { ...trackDefaults, ranking: "breakout", ranking_label: "Breakout", horizon_days: 20, avg_excess_return: 0.5, sample_size: 3, benchmark: "SPY", sufficient: false },

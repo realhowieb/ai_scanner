@@ -66,17 +66,50 @@ def journal(username: str, limit: int = 200, offset: int = 0) -> Dict[str, Any]:
         mark = live.get(t["ticker"]) if is_open else (float(t["exit_price"]) if t.get("exit_price") is not None else None)
         pnl = (mark - entry) * shares if mark is not None and entry else None
         pct = (mark - entry) / entry * 100.0 if mark is not None and entry else None
-        out.append({**t, "open": is_open, "mark": mark, "pnl": pnl, "pnl_pct": pct,
-                    "auto_alerts": auto.get(str(t["ticker"]).upper()) if is_open else None})
+        alerts = auto.get(str(t["ticker"]).upper()) if is_open else None
+        out.append({**t, "open": is_open, "mark": mark, "pnl": pnl, "pnl_pct": pct, "auto_alerts": alerts,
+                    **(_open_risk(t, mark, alerts) if is_open else {"stop": None, "stop_source": None, "at_risk": None})})
     stats = journal_stats(username)
     open_trades = [t for t in out if t.get("open")]
+    risks = [float(t["at_risk"]) for t in open_trades if t.get("at_risk") is not None]
     closed = [t for t in out if not t.get("open")]
     return {"trades": out, "stats": stats, "limit": limit, "offset": offset, "has_more": len(page) > limit,
             "summary": {"open": len(open_trades), "closed": len(closed),
                         "win_rate": (100.0 * stats["wins"] / stats["closed"]) if stats and stats.get("closed") else None,
                         "avg_return_pct": (stats or {}).get("avg_return_pct"),
+                        "open_risk": round(sum(risks), 2) if risks else None,
+                        "open_without_stop": sum(1 for t in open_trades if t.get("stop") is None),
                         "open_pnl": sum(float(t.get("pnl") or 0) for t in open_trades if t.get("pnl") is not None),
                         "total_pnl": sum(float(t.get("pnl") or 0) for t in out if t.get("pnl") is not None)}}
+
+
+def _open_risk(t: Dict[str, Any], mark: Optional[float], alerts: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Stop for an open trade (yours, else HSF's auto stop alert) and the dollars lost if it hits,
+    measured from the live price (the entry without one). A stop above the price risks nothing."""
+    stop, source = None, None
+    try:
+        if t.get("stop_price") is not None and float(t["stop_price"]) > 0:
+            stop, source = float(t["stop_price"]), "yours"
+        elif alerts and alerts.get("stop"):
+            stop, source = float(alerts["stop"]), "auto"
+    except (TypeError, ValueError):
+        stop, source = None, None
+    ref = mark if mark is not None else (float(t["entry_price"]) if t.get("entry_price") else None)
+    shares = int(t.get("shares") or 0)
+    at_risk = round(max(0.0, ref - stop) * shares, 2) if stop is not None and ref is not None else None
+    return {"stop": stop, "stop_source": source, "at_risk": at_risk}
+
+
+def set_stop(username: str, trade_id: int, stop_price: Optional[float]) -> bool:
+    from db.trades import set_stop as db_set_stop
+
+    t = _owned_trade(username, trade_id)
+    if t is None:
+        return False
+    if t.get("closed_at"):
+        raise TradeClosed("This trade is already closed.")
+    db_set_stop(int(trade_id), username, stop_price)
+    return True
 
 
 def _owned_trade(username: str, trade_id: int) -> Optional[Dict[str, Any]]:
@@ -98,10 +131,11 @@ def _entry_score(ticker: str) -> Optional[float]:
         return None
 
 
-def log(username: str, ticker: str, entry_price: float, shares: int) -> None:
+def log(username: str, ticker: str, entry_price: float, shares: int, stop_price: Optional[float] = None) -> None:
     from db.trades import log_trade
 
-    log_trade(username, ticker, float(entry_price), int(shares), source="api", hsf_score=_entry_score(ticker))
+    log_trade(username, ticker, float(entry_price), int(shares), source="api", hsf_score=_entry_score(ticker),
+              stop_price=stop_price)
     from api import trade_alerts
 
     trade_alerts.add_for_trade(username, ticker, float(entry_price))   # Premium: stop and target alerts
@@ -236,7 +270,8 @@ def insights(username: str) -> Dict[str, Any]:
 
 # ---- trade plan -----------------------------------------------------------------------------------
 def latest_row(ticker: str) -> Optional[Dict[str, Any]]:
-    """The ticker's row in the latest market scan (the web plans from scan rows)."""
+    """The ticker's row in the latest market scan (the web plans from scan rows).
+    Carries the scan's ET date as ``_scan_day`` (setup levels use the sessions before it)."""
     from api.today import market_runs, run_df
 
     runs = market_runs()
@@ -244,18 +279,74 @@ def latest_row(ticker: str) -> Optional[Dict[str, Any]]:
     if df is None or "Ticker" not in getattr(df, "columns", []):
         return None
     rows = df[df["Ticker"].astype(str).str.strip().str.upper() == ticker]
-    return None if rows.empty else rows.iloc[0].to_dict()
+    if rows.empty:
+        return None
+    row = rows.iloc[0].to_dict()
+    try:
+        from analytics.market_calendar import ET
+
+        row["_scan_day"] = runs[0]["created_at"].astimezone(ET).date()
+    except Exception:
+        row["_scan_day"] = None
+    return row
 
 
-def plan(ticker: str, account_size: float, risk_pct: float) -> Optional[Dict[str, Any]]:
+def plan_bars(ticker: str, before: Any = None) -> List[Dict[str, float]]:
+    """Completed daily bars [{high, low, close}] oldest first, for setup stop levels and ADR:
+    sessions before ``before`` (the scan's date) when given, else before today. [] on failure."""
+    try:
+        import datetime as _dt
+
+        from market_data import _daily_frames
+
+        frame = _daily_frames([ticker], "60d").get(ticker)
+        if frame is None or getattr(frame, "empty", True):
+            return []
+        import pandas as pd
+
+        cutoff = before or pd.Timestamp.now(tz="America/New_York").date()
+        out = []
+        for stamp, r in frame.iterrows():
+            ts = pd.Timestamp(stamp)
+            day = (ts.tz_convert("America/New_York") if ts.tzinfo else ts).date()
+            if isinstance(cutoff, _dt.date) and day >= cutoff:
+                continue
+            out.append({"high": float(r["High"]), "low": float(r["Low"]), "close": float(r["Close"])})
+        return out
+    except Exception:
+        return []
+
+
+def setup_dips(setup: Optional[str]) -> Optional[Dict[str, Any]]:
+    """How past picks of this named setup moved against their entry (the public setup record),
+    or None without a setup / enough matured picks."""
+    if not setup:
+        return None
+    try:
+        from analytics.setup_record import public_setups
+
+        for g in public_setups().get("setups") or []:
+            if g.get("id") == setup and g.get("enough_data") and g.get("dip_median") is not None:
+                return {k: g.get(k) for k in ("id", "name", "matured", "dip_median", "dip_4_rate", "dip_8_rate",
+                                               "winner_dip_p80")}
+    except Exception:
+        return None
+    return None
+
+
+def plan(ticker: str, account_size: float, risk_pct: float, max_position_pct: Optional[float] = None) -> Optional[Dict[str, Any]]:
     from ui.trade_plan import build_trade_plan
 
     row = latest_row(ticker)
     if row is None:
         return None
     quote = live_quote(ticker)
-    p = build_trade_plan(row, account_size=account_size, risk_pct=risk_pct, **quote)
-    return None if p is None else {"ticker": ticker, **p}
+    daily = plan_bars(ticker, row.pop("_scan_day", None))
+    p = build_trade_plan(row, account_size=account_size, risk_pct=risk_pct, daily=daily,
+                         max_position_pct=max_position_pct, **quote)
+    if p is None:
+        return None
+    return {"ticker": ticker, **p, "setup_dips": setup_dips((p.get("stop_rule") or {}).get("setup"))}
 
 
 def live_quote(ticker: str) -> Dict[str, Any]:

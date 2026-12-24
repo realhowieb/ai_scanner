@@ -17,6 +17,8 @@ import { useApi } from "@/hooks/useApi";
 import { useCompanyName } from "@/lib/companyNames";
 import { compact, etTime, pct, price, probPct, setupLabel, shortDate } from "@/lib/format";
 
+import { DEFAULT_PLAN_PREFS, loadPlanPrefs, savePlanPrefs, validPrefs } from "@/lib/planPrefs";
+import type { PlanPrefs } from "@/lib/planPrefs";
 import { stateHorizon } from "@/lib/researchTime";
 
 import { StockIndicatorEvidence } from "./IndicatorEvidence";
@@ -257,39 +259,47 @@ function BackLink() {
   return <Link href={prev} className="back" onClick={back}>← {label}</Link>;
 }
 
-const DEFAULT_ACCOUNT = 10_000;
-const DEFAULT_RISK = 1;
+const signedPct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
 /** Pro: the API's trade plan for a name in the latest scan, rebuilt from the live price when
- * there is one (stop from volatility, 1.5R and 3R targets), with the breakout trigger, a
- * don't-chase line and plain execution warnings (chasing, thin trading, wide spread, size). */
+ * there is one. The stop goes where the stock's named setup is proven wrong (else half the
+ * 20-day volatility), with an ADR noise check, how past picks of that setup dipped, a size
+ * capped by "max in one stock", the breakout trigger, a don't-chase line and plain warnings. */
 function TradePlan({ s }: { s: Stock }) {
-  const [size, setSize] = useState(String(DEFAULT_ACCOUNT));
-  const [risk, setRisk] = useState(String(DEFAULT_RISK));
-  const [q, setQ] = useState({ size: DEFAULT_ACCOUNT, risk: DEFAULT_RISK });
-  const plan = useApi(`plan:${s.ticker}:${q.size}:${q.risk}`, (signal) =>
-    unwrap(api.GET("/v1/stocks/{ticker}/plan", { params: { path: { ticker: s.ticker }, query: { account_size: q.size, risk_pct: q.risk } }, signal })));
-  const nSize = Number(size);
-  const nRisk = Number(risk);
-  const valid = Number.isFinite(nSize) && nSize >= 100 && nSize <= 1e9 && Number.isFinite(nRisk) && nRisk > 0 && nRisk <= 10;
+  const [saved] = useState<PlanPrefs>(() => (typeof window === "undefined" ? DEFAULT_PLAN_PREFS : loadPlanPrefs()));
+  const [size, setSize] = useState(String(saved.size));
+  const [risk, setRisk] = useState(String(saved.risk));
+  const [maxPos, setMaxPos] = useState(String(saved.maxPos));
+  const [q, setQ] = useState<PlanPrefs>(saved);
+  const plan = useApi(`plan:${s.ticker}:${q.size}:${q.risk}:${q.maxPos}`, (signal) =>
+    unwrap(api.GET("/v1/stocks/{ticker}/plan", { params: { path: { ticker: s.ticker }, query: { account_size: q.size, risk_pct: q.risk, max_position_pct: q.maxPos } }, signal })));
+  const next = { size: Number(size), risk: Number(risk), maxPos: Number(maxPos) };
+  const valid = validPrefs(next);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (valid) setQ({ size: nSize, risk: nRisk });
+    if (valid) { setQ(next); savePlanPrefs(next); }
   };
   const p = plan.data;
   const liq = p?.liquidity;
+  const rule = p?.stop_rule;
+  const dips = p?.setup_dips;
   return (
     <div className="stack-sm">
       <MarketConditionBadge compact />
       <form className="inline-form" onSubmit={submit} aria-label="Trade plan settings">
         <label className="field"><span>Account size ($)</span><input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} /></label>
         <label className="field"><span>Risk per trade (%)</span><input inputMode="decimal" value={risk} onChange={(e) => setRisk(e.target.value)} /></label>
+        <label className="field"><span>Max in one stock (%)</span><input inputMode="decimal" value={maxPos} onChange={(e) => setMaxPos(e.target.value)} /></label>
         <button type="submit" className="btn" disabled={!valid || plan.loading}>Update</button>
       </form>
-      {!valid && <p className="form-error">Account size from $100 and risk above 0% up to 10%.</p>}
+      {!valid && <p className="form-error">Account size from $100, risk above 0% up to 10%, max in one stock above 0% up to 100%.</p>}
       {plan.error && !p ? (plan.error.status === 404 ? <p className="cap">{plan.error.message}</p> : <ErrorState error={plan.error} onRetry={plan.reload} what="the trade plan" />)
         : !p ? <Skeleton rows={3} label="Loading the trade plan" /> : (
           <>
+            {rule && <p className="plan-rule" data-testid="plan-stop-rule">
+              {rule.source === "setup" && rule.setup_name ? <span className="chip setup-chip">{rule.setup_name}</span> : <Pill>No setup stop</Pill>}{" "}
+              <span className="cap">Stop goes {rule.source === "setup" ? rule.rule : `at ${rule.rule}`}{rule.level != null ? ` (${price(rule.level)})` : ""}.</span>
+            </p>}
             {(p.warnings ?? []).length > 0 && (
               <ul className="plan-warnings" aria-label="Before you trade">
                 {p.warnings!.map((w) => <li key={w}>{w}</li>)}
@@ -301,12 +311,21 @@ function TradePlan({ s }: { s: Stock }) {
               {p.trigger != null && <div><dt>Breakout trigger</dt><dd className="mono">{price(p.trigger)} <span className="cap">(20-day high)</span></dd></div>}
               {p.chase_limit != null && <div><dt>Don&apos;t chase above</dt><dd className="mono">{price(p.chase_limit)}</dd></div>}
               <div><dt>Stop</dt><dd className="mono">{price(p.stop)} <span className="cap">(−{p.stop_pct.toFixed(1)}%)</span></dd></div>
+              {p.stop_adr != null && p.adr != null && <div><dt>Stop vs a normal day</dt><dd className="mono" data-testid="plan-stop-adr">{p.stop_adr.toFixed(1)}× ADR <span className="cap">(ADR {price(p.adr)})</span></dd></div>}
               {p.targets.map((t, i) => <div key={t}><dt>Target {i + 1}</dt><dd className="mono">{price(t)} <span className="cap">({p.target_r[i]}R)</span></dd></div>)}
-              <div><dt>Shares</dt><dd className="mono">{p.shares.toLocaleString()} <span className="cap">risking {price(p.risk_budget)}</span></dd></div>
+              <div><dt>Shares</dt><dd className="mono" data-testid="plan-shares">{p.shares.toLocaleString()} <span className="cap">
+                {p.position_pct_of_account != null ? `${p.position_pct_of_account.toFixed(0)}% of account · ` : ""}risks {price(p.risk_if_stopped ?? p.risk_budget)} if stopped</span></dd></div>
               {liq?.dollar_volume_20d != null && <div><dt>Avg daily $ volume</dt><dd className="mono">${(liq.dollar_volume_20d / 1e6).toFixed(1)}M
                 {liq.position_pct_of_volume != null && <span className="cap"> · you&apos;d be {liq.position_pct_of_volume.toFixed(2)}%</span>}</dd></div>}
               {liq?.spread_pct != null && <div><dt>Bid-ask spread</dt><dd className="mono">{liq.spread_pct.toFixed(2)}%</dd></div>}
             </dl>
+            {p.capped_by_position && p.shares_by_risk != null && <p className="cap" data-testid="plan-capped">
+              Your risk budget alone would allow {p.shares_by_risk.toLocaleString()} shares; capped by max in one stock ({q.maxPos}%).</p>}
+            {dips && dips.dip_median != null && <p className="cap" data-testid="plan-dips">
+              Past {dips.name} picks ({dips.matured.toLocaleString()}) dipped a typical {signedPct(dips.dip_median)} below entry within 5 days
+              {dips.dip_4_rate != null ? `; ${dips.dip_4_rate.toFixed(0)}% dipped 4% or more` : ""}
+              {dips.dip_8_rate != null ? `, ${dips.dip_8_rate.toFixed(0)}% dipped 8% or more` : ""}
+              {dips.winner_dip_p80 != null ? `. Most that ended up higher never dipped past ${signedPct(dips.winner_dip_p80)}` : ""}.</p>}
             <div className="row-actions">
               {p.trigger != null && <PriceAlertButton type="trigger" ticker={s.ticker} at={p.trigger} label="Alert me at the trigger"
                 note="Fires within about a minute when price reaches the trigger on strong volume, during market hours." />}
@@ -314,7 +333,7 @@ function TradePlan({ s }: { s: Stock }) {
             </div>
           </>
         )}
-      <p className="cap">Stop at half the 20-day volatility (2–8%), targets at 1.5R and 3R. Don&apos;t chase above the scan price plus half the planned risk. Prices are from a single exchange feed and can lag the full market by a moment. Educational only, not advice.</p>
+      <p className="cap">Stop where the setup is proven wrong (breakout: under the 20-day high it cleared; pullback: under the 10-day average; gap and go: under today&apos;s open; coiled: under the 10-day low), otherwise half the 20-day volatility, kept between 2% and 8%. Targets at 1.5R and 3R. Don&apos;t chase above the scan price plus half the planned risk. Prices are from a single exchange feed and can lag the full market by a moment. Educational only, not advice.</p>
     </div>
   );
 }

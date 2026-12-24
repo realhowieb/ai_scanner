@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 HIT_MFE = 0.04          # "reached +4%": best high within 5 sessions at least 4% above entry
 MIN_PICKS = 30          # matured picks before a setup's numbers are shown as evidence
 WORST_PCTL = 0.05
+DIP_SMALL = 0.04        # "dipped 4%": lowest low within 5 sessions at least 4% under entry
+DIP_BIG = 0.08
 
 
 def _et_day(ts: Any) -> Optional[dt.date]:
@@ -159,6 +161,9 @@ def _metrics(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     matured = [r for r in rows if _num(r.get("return_5d")) is not None]
     r5 = sorted(_num(r["return_5d"]) for r in matured)
     mfe = [_num(r.get("mfe_5d")) for r in matured if _num(r.get("mfe_5d")) is not None]
+    mae = sorted(_num(r.get("mae_5d")) for r in matured if _num(r.get("mae_5d")) is not None)
+    win_mae = sorted(_num(r.get("mae_5d")) for r in matured
+                     if _num(r.get("mae_5d")) is not None and _num(r["return_5d"]) > 0)
     excess = [_num(r["return_5d"]) - _num(r["benchmark_return_5d"]) for r in matured
               if _num(r.get("benchmark_return_5d")) is not None]
     n = len(r5)
@@ -180,6 +185,10 @@ def _metrics(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "up_rate": pct(sum(1 for v in r5 if v > 0) / n) if n else None,
         "worst_5pct": pct(_pctl(r5, WORST_PCTL)),
         "worst": pct(r5[0]) if r5 else None,
+        "dip_median": pct(_pctl(mae, 0.5)),
+        "dip_4_rate": pct(sum(1 for v in mae if v <= -DIP_SMALL) / len(mae)) if mae else None,
+        "dip_8_rate": pct(sum(1 for v in mae if v <= -DIP_BIG) / len(mae)) if mae else None,
+        "winner_dip_p80": pct(_pctl(win_mae, 0.2)),
         "first_day": days[0].isoformat() if days else None,
         "last_day": days[-1].isoformat() if days else None,
     }
@@ -196,7 +205,7 @@ def summarize(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
         m = _metrics(groups[s["id"]])
         if not m["enough_data"]:  # too few matured picks: show the count, not the numbers
             for k in ("hit_rate", "avg_return_5d", "median_return_5d", "avg_vs_spy_5d", "up_rate",
-                      "worst_5pct", "worst"):
+                      "worst_5pct", "worst", "dip_median", "dip_4_rate", "dip_8_rate", "winner_dip_p80"):
                 m[k] = None
         out.append({"id": s["id"], "name": s["name"], "summary": s["summary"],
                     "rules": [label for label, _ in s["rules"]], **m})

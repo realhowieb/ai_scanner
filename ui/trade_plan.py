@@ -11,7 +11,7 @@ rendering is separate and never raises into the results view.
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 try:
     from utils.st_compat import st
@@ -80,6 +80,105 @@ THIN_DOLLAR_VOLUME = 5_000_000.0   # avg daily $ volume below this: fills can be
 WIDE_SPREAD_PCT = 0.5              # live ask-bid above this % of price eats into a 2-8% stop
 MAX_POSITION_PCT_OF_VOLUME = 1.0   # a position above 1% of a day's dollar volume can move the price
 CHASE_R = 0.5                      # don't-chase line: scan price + half the planned risk per share
+STOP_BUFFER = 0.003                # a setup stop sits 0.3% under its level ("just under")
+TIGHT_ADR = 1.0                    # a stop closer than this many ADRs sits inside a normal day's swing
+
+# Where each named setup is proven wrong (scan.setups ids), in the order they're tried.
+SETUP_STOP_RULES = (
+    ("breakout", "under the 20-day high it broke out from"),
+    ("pullback", "under the 10-day average it's holding"),
+    ("gap_and_go", "under today's open (the gap failing)"),
+    ("coiled", "under the coil's 10-day low"),
+)
+VOL_RULE = "half the 20-day volatility"
+
+
+def _bars(daily: Optional[Sequence[Mapping[str, Any]]]) -> List[Dict[str, float]]:
+    """Completed daily bars [{high, low, close}] oldest first; bad rows dropped."""
+    out = []
+    for b in daily or []:
+        try:
+            h, lo, c = float(b["high"]), float(b["low"]), float(b["close"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if h > 0 and lo > 0 and c > 0 and h >= lo:
+            out.append({"high": h, "low": lo, "close": c})
+    return out
+
+
+def _spark(row: Mapping[str, Any]) -> List[float]:
+    """The scan's last 10 closes (Spark10D), positive numbers only."""
+    s = row.get("Spark10D")
+    if not isinstance(s, (list, tuple)):
+        return []
+    vals = [_num({"v": v}, "v") for v in s]
+    return [v for v in vals if v is not None and v > 0]
+
+
+def adr(daily: Optional[Sequence[Mapping[str, Any]]], n: int = 14) -> Optional[float]:
+    """Average daily range in dollars over the last n completed sessions (needs 10+)."""
+    b = _bars(daily)[-n:]
+    return sum(x["high"] - x["low"] for x in b) / len(b) if len(b) >= 10 else None
+
+
+def setup_level(row: Mapping[str, Any], setup: str, daily: Optional[Sequence[Mapping[str, Any]]] = None) -> Optional[float]:
+    """The price that proves a setup wrong, from completed daily bars, falling back to the
+    scan row's own columns. None when it can't be worked out."""
+    b = _bars(daily)
+    if setup == "breakout":
+        return max(x["high"] for x in b[-20:]) if len(b) >= 20 else None
+    if setup == "pullback":
+        closes = [x["close"] for x in b[-10:]]
+        if len(closes) < 10:
+            closes = _spark(row)
+        return sum(closes) / len(closes) if len(closes) >= 10 else None
+    if setup == "gap_and_go":
+        last, chg, gap = _num(row, "Last", "Close"), _num(row, "PctChange"), _num(row, "GapPct")
+        if last is None or chg is None or gap is None:
+            return None
+        return last / (1 + chg / 100.0) * (1 + gap / 100.0)
+    if setup == "coiled":
+        if len(b) >= 10:
+            return min(x["low"] for x in b[-10:])
+        vals = _spark(row)
+        return min(vals) if len(vals) >= 10 else None
+    return None
+
+
+def _row_setups(row: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    named = row.get("named_setups")
+    if isinstance(named, list):
+        return [n for n in named if isinstance(n, dict) and n.get("id")]
+    try:
+        from scan.setups import matched
+
+        return matched(dict(row))
+    except Exception:
+        return []
+
+
+def setup_stop(row: Mapping[str, Any], entry: float, daily: Optional[Sequence[Mapping[str, Any]]] = None) -> Dict[str, Any]:
+    """Stop placed where the row's named setup is proven wrong.
+
+    Returns {source: "setup"|"volatility", setup, setup_name, level, rule, raw_stop_pct, note}.
+    The first setup (in SETUP_STOP_RULES order) with a level under the entry wins; a matched
+    setup whose level is at or above the entry means it isn't holding, which is reported."""
+    names = {s["id"]: s.get("name") or s["id"] for s in _row_setups(row)}
+    failed = None
+    for sid, rule in SETUP_STOP_RULES:
+        if sid not in names:
+            continue
+        level = setup_level(row, sid, daily)
+        if level is None or level <= 0:
+            continue
+        if level >= entry:
+            failed = failed or {"setup": sid, "setup_name": names[sid], "level": level}
+            continue
+        stop = level * (1 - STOP_BUFFER)
+        return {"source": "setup", "setup": sid, "setup_name": names[sid], "level": level, "rule": rule,
+                "raw_stop_pct": (entry - stop) / entry * 100.0, "failed": None}
+    return {"source": "volatility", "setup": None, "setup_name": None, "level": None, "rule": VOL_RULE,
+            "raw_stop_pct": None, "failed": failed}
 
 
 def build_trade_plan(
@@ -91,11 +190,18 @@ def build_trade_plan(
     bid: Optional[float] = None,
     ask: Optional[float] = None,
     live_at: Optional[str] = None,
+    daily: Optional[Sequence[Mapping[str, Any]]] = None,
+    max_position_pct: Optional[float] = None,
+    use_setup_stop: bool = True,
 ) -> Optional[Dict[str, Any]]:
     """Plan dict for a result row, or None when there's no usable price.
 
-    Stop: half the 20-day volatility below entry, clamped to 2-8%.
-    Targets: 1.5R and 3R above entry. Size: risk budget / per-share risk.
+    Stop: where the row's named setup is proven wrong (setup_stop) when it has one, else
+    half the 20-day volatility below entry; either way clamped to 2-8%, with a warning when
+    the setup's own stop is wider than 8% (extended) or closer than 1 ADR (normal-day noise).
+    ``daily`` = completed daily bars [{high, low, close}] oldest first (for setup levels + ADR).
+    Targets: 1.5R and 3R above entry. Size: risk budget / per-share risk, capped so one
+    position is at most ``max_position_pct`` of the account when given.
 
     With a live price the plan is built from it (the scan price can be hours old) and
     reports how far price has moved since the scan, with a don't-chase line at the
@@ -108,13 +214,27 @@ def build_trade_plan(
     live = float(live_price) if live_price is not None and float(live_price) > 0 else None
     entry = live if live is not None else scan_price
     vol = _num(row, "Volatility20D%")
-    stop_pct = min(MAX_STOP_PCT, max(MIN_STOP_PCT, (vol or 6.0) * 0.5))
+    vol_stop_pct = min(MAX_STOP_PCT, max(MIN_STOP_PCT, (vol or 6.0) * 0.5))
+    rule = setup_stop(row, entry, daily) if use_setup_stop else {
+        "source": "volatility", "setup": None, "setup_name": None, "level": None, "rule": VOL_RULE,
+        "raw_stop_pct": None, "failed": None}
+    raw = rule["raw_stop_pct"]
+    stop_pct = vol_stop_pct if raw is None else min(MAX_STOP_PCT, max(MIN_STOP_PCT, raw))
     stop = entry * (1 - stop_pct / 100.0)
     risk_per_share = entry - stop
     if risk_per_share <= 0:
         return None
-    risk_budget = max(0.0, float(account_size)) * max(0.0, float(risk_pct)) / 100.0
-    shares = int(math.floor(risk_budget / risk_per_share)) if risk_budget > 0 else 0
+    account = max(0.0, float(account_size))
+    risk_budget = account * max(0.0, float(risk_pct)) / 100.0
+    shares_by_risk = int(math.floor(risk_budget / risk_per_share)) if risk_budget > 0 else 0
+    shares = shares_by_risk
+    capped = False
+    if max_position_pct is not None and float(max_position_pct) > 0 and account > 0:
+        cap = int(math.floor(account * float(max_position_pct) / 100.0 / entry))
+        if cap < shares:
+            shares, capped = cap, True
+    day_range = adr(daily)
+    stop_adr = risk_per_share / day_range if day_range else None
 
     chase_limit = scan_price * (1 + CHASE_R * stop_pct / 100.0)
     pos = _num(row, "BreakoutPos20D")
@@ -122,6 +242,20 @@ def build_trade_plan(
     moved = (live / scan_price - 1.0) * 100.0 if live is not None else None
 
     warnings = []
+    if raw is not None and raw > MAX_STOP_PCT:
+        warnings.append(f"The {rule['setup_name']} stop ({rule['level'] * (1 - STOP_BUFFER):,.2f}) is {raw:.1f}% away, "
+                        f"more than the {MAX_STOP_PCT:g}% cap: the stock is extended from its setup and hard to size "
+                        f"well. This plan caps the stop at {MAX_STOP_PCT:g}%, above the setup's level.")
+    elif raw is not None and raw < MIN_STOP_PCT:
+        warnings.append(f"The {rule['setup_name']} level is only {raw:.1f}% under the entry, so the stop is widened "
+                        f"to the {MIN_STOP_PCT:g}% minimum.")
+    if rule.get("failed"):
+        f = rule["failed"]
+        warnings.append(f"Price is at or under the {f['setup_name']} level ({f['level']:,.2f}): the setup isn't "
+                        f"holding, so the stop falls back to {VOL_RULE}.")
+    if stop_adr is not None and stop_adr < TIGHT_ADR:
+        warnings.append(f"This stop is {stop_adr:.1f}x the average daily range (${day_range:,.2f}): an ordinary "
+                        "day's swing could stop you out. A wider stop means fewer shares.")
     if live is not None and live > chase_limit:
         warnings.append(f"Price is {moved:.1f}% above the scan price, past the don't-chase line "
                         f"({chase_limit:,.2f}). The best entry may have passed; the stop and size are "
@@ -158,6 +292,18 @@ def build_trade_plan(
         "risk_per_share": round(risk_per_share, 2),
         "shares": shares,
         "risk_budget": round(risk_budget, 2),
+        "shares_by_risk": shares_by_risk,
+        "capped_by_position": capped,
+        "max_position_pct": float(max_position_pct) if max_position_pct else None,
+        "position_pct_of_account": round(shares * entry / account * 100.0, 1) if account > 0 else None,
+        "risk_if_stopped": round(shares * risk_per_share, 2),
+        "stop_rule": {
+            "source": rule["source"], "setup": rule["setup"], "setup_name": rule["setup_name"],
+            "level": round(rule["level"], 2) if rule["level"] is not None else None, "rule": rule["rule"],
+            "setup_stop_pct": round(raw, 1) if raw is not None else None,
+        },
+        "adr": round(day_range, 2) if day_range is not None else None,
+        "stop_adr": round(stop_adr, 2) if stop_adr is not None else None,
         "trigger": round(trigger, 2) if trigger is not None else None,
         "chase_limit": round(chase_limit, 2),
         "moved_since_scan_pct": round(moved, 2) if moved is not None else None,

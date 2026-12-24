@@ -1653,3 +1653,8 @@ a.pill-link:hover { border-color: var(--text-3, var(--line)); color: var(--text)
 .setup-rule-label { color: var(--text-2); }
 .setup-record-line { margin: 6px 0; }
 .setup-record th[scope="row"] { font-weight: 600; text-align: left; white-space: nowrap; }
+
+/* Risk tools: trade plan stop rule line, Journal open risk */
+.tone-warn { color: var(--amber); }
+.plan-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.open-risk { margin: 4px 0 0; font-size: 14px; }

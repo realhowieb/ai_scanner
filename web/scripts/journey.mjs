@@ -292,6 +292,42 @@ await step("Stock Intelligence shows the watchlist; saving again reports already
   check("Stock Intelligence shows the watchlist; saving again reports already present", /Already in it/.test(label), label.replace(/\s+/g, " "));
 });
 
+await step("Trade plan shows the setup stop, ADR check and max in one stock", async () => {
+  // Pro trade plan: stop rule line (setup or volatility), "Max in one stock (%)" setting. Locked for Starter.
+  const card = page.locator("#plan");
+  await card.waitFor({ timeout: 30_000 });
+  await card.locator("[data-testid='plan-stop-rule'], .locked, .skeleton, .cap").first().waitFor({ timeout: 30_000 });
+  const locked = await card.getByText("Trade plans are part of Pro").count();
+  let rule = "", maxPos = 0, notInScan = 0;
+  if (!locked) {
+    await card.locator("[data-testid='plan-stop-rule'], p.cap").first().waitFor({ timeout: 30_000 });
+    maxPos = await card.getByLabel("Max in one stock (%)").count();
+    notInScan = await card.getByText("isn't in the latest market scan").count();
+    if (!notInScan) {
+      await card.getByTestId("plan-stop-rule").waitFor({ timeout: 30_000 });
+      rule = ((await card.getByTestId("plan-stop-rule").textContent()) ?? "").replace(/\s+/g, " ").trim();
+      await card.scrollIntoViewIfNeeded();
+      await shot(page, "journey-2b-trade-plan-risk");
+    }
+  }
+  check("Trade plan shows the setup stop, ADR check and max in one stock", locked > 0 || (maxPos > 0 && (notInScan > 0 || /Stop goes/.test(rule))),
+    locked ? "locked (not Pro)" : notInScan ? "not in the latest scan" : rule.slice(0, 120));
+});
+
+await step("Journal shows stops and open risk", async () => {
+  // Stop + At risk columns when there are trades; the open-risk total only with open trades.
+  await page.goto(`${BASE}/journal`);
+  await page.getByRole("heading", { name: "Journal", exact: true }).waitFor();
+  await page.locator("table.table, .empty, .locked").first().waitFor({ timeout: 30_000 });
+  const table = await page.locator("#trades table").count();
+  const stopHeader = table ? await page.getByRole("columnheader", { name: "Stop", exact: true }).count() : 0;
+  const open = table ? await page.locator("#trades tbody tr", { hasText: "Open" }).count() : 0;
+  const risk = await page.getByTestId("journal-open-risk").count();
+  await page.goBack();
+  check("Journal shows stops and open risk", !table || (stopHeader > 0 && (!open || risk > 0)),
+    table ? `Stop header ${stopHeader}, ${open} open, open-risk line ${risk}` : "no trades on this account");
+});
+
 await step("Open in Webull goes to the stock's Webull page", async () => {
   // Stock page header button -> /go/webull/{ticker}, which redirects to webull.com/quote/{exchange}-{ticker}.
   const link = page.getByRole("link", { name: "Open in Webull" }).first();
