@@ -139,6 +139,7 @@ def _row_to_trade(r: Any) -> Dict[str, Any]:
         "entered_at": r[5],
         "exit_price": r[6],
         "closed_at": r[7],
+        "stop_price": r[8] if len(r) > 8 else None,
     }
 
 
@@ -149,7 +150,7 @@ def list_trades(user_id: str, limit: int = 50, offset: int = 0) -> List[Dict[str
     try:
         cur.execute(
             """
-            SELECT id, ticker, entry_price, shares, source, entered_at, exit_price, closed_at
+            SELECT id, ticker, entry_price, shares, source, entered_at, exit_price, closed_at, stop_price
             FROM user_trades
             WHERE user_id = %s
             ORDER BY (closed_at IS NOT NULL), entered_at DESC, id DESC
@@ -168,7 +169,7 @@ def get_trade(user_id: str, trade_id: int) -> Optional[Dict[str, Any]]:
     conn = _get_conn()
     cur = conn.cursor()
     try:
-        cur.execute("""SELECT id, ticker, entry_price, shares, source, entered_at, exit_price, closed_at
+        cur.execute("""SELECT id, ticker, entry_price, shares, source, entered_at, exit_price, closed_at, stop_price
             FROM user_trades WHERE user_id = %s AND id = %s""", (user_id, int(trade_id)))
         row = cur.fetchone()
         return None if row is None else _row_to_trade(row)
@@ -186,6 +187,18 @@ def close_trade(trade_id: int, user_id: str, exit_price: float) -> None:
         WHERE id = %s AND user_id = %s AND closed_at IS NULL
         """,
         (float(exit_price), int(trade_id), user_id),
+    )
+    conn.commit()
+    cur.close()
+
+
+def set_stop(trade_id: int, user_id: str, stop_price: Optional[float]) -> None:
+    """Set (or clear, with None) the stop on an owned open trade."""
+    conn = _get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE user_trades SET stop_price = %s WHERE id = %s AND user_id = %s AND closed_at IS NULL",
+        (None if stop_price is None else float(stop_price), int(trade_id), user_id),
     )
     conn.commit()
     cur.close()

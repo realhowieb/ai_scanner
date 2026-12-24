@@ -54,7 +54,7 @@ describe("Stock detail: trade plan and AI note", () => {
     expect(await screen.findByText("$12.00")).toBeInTheDocument();
     expect(screen.getByText("(−4.0%)")).toBeInTheDocument();
     expect(screen.getByText("(3R)")).toBeInTheDocument();
-    expect(Object.fromEntries(urls()[0]!.searchParams)).toEqual({ account_size: "10000", risk_pct: "1" });
+    expect(Object.fromEntries(urls()[0]!.searchParams)).toEqual({ account_size: "10000", risk_pct: "1", max_position_pct: "25" });
     await u.clear(screen.getByLabelText("Risk per trade (%)"));
     await u.type(screen.getByLabelText("Risk per trade (%)"), "12");
     expect(screen.getByRole("button", { name: "Update" })).toBeDisabled();

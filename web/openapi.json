@@ -9229,6 +9229,20 @@
       "title": "Shares",
       "type": "integer"
      },
+     "stop_price": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 1000000.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Your stop; used for open risk",
+      "title": "Stop Price"
+     },
      "ticker": {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9.\\-]{0,9}$",
       "title": "Ticker",
@@ -9487,8 +9501,40 @@
     "title": "JournalPick",
     "type": "object"
    },
+   "JournalStop": {
+    "properties": {
+     "stop_price": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 1000000.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "New stop; null clears it",
+      "title": "Stop Price"
+     }
+    },
+    "title": "JournalStop",
+    "type": "object"
+   },
    "JournalTrade": {
     "properties": {
+     "at_risk": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Open trades: dollars lost if the stop hits, from the live price",
+      "title": "At Risk"
+     },
      "auto_alerts": {
       "anyOf": [
        {
@@ -9612,6 +9658,45 @@
       ],
       "description": "scan, paper or api",
       "title": "Source"
+     },
+     "stop": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Open trades: the stop used for open risk (yours, else HSF's auto stop)",
+      "title": "Stop"
+     },
+     "stop_price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The stop you set (or the plan's, for paper fills)",
+      "title": "Stop Price"
+     },
+     "stop_source": {
+      "anyOf": [
+       {
+        "enum": [
+         "yours",
+         "auto"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Source"
      },
      "ticker": {
       "title": "Ticker",
@@ -19178,6 +19263,42 @@
       "description": "Average 5-day move minus SPY's over the same days, points",
       "title": "Avg Vs Spy 5D"
      },
+     "dip_4_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "% of matured picks whose low went 4% or more under entry within 5 days",
+      "title": "Dip 4 Rate"
+     },
+     "dip_8_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "% of matured picks whose low went 8% or more under entry within 5 days",
+      "title": "Dip 8 Rate"
+     },
+     "dip_median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Median lowest low within 5 days vs entry, % (negative = went against you)",
+      "title": "Dip Median"
+     },
      "enough_data": {
       "description": "At least min_picks matured picks; below that the numbers are null",
       "title": "Enough Data",
@@ -19279,6 +19400,18 @@
       ],
       "description": "% of matured picks up after 5 days",
       "title": "Up Rate"
+     },
+     "winner_dip_p80": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Among picks up after 5 days, 4 in 5 never dipped further than this, %",
+      "title": "Winner Dip P80"
      },
      "worst": {
       "anyOf": [
@@ -21232,6 +21365,30 @@
    },
    "TradePlan": {
     "properties": {
+     "adr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Average daily range (high minus low) over 14 completed sessions, $",
+      "title": "Adr"
+     },
+     "capped_by_position": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "True when max_position_pct cut the share count",
+      "title": "Capped By Position"
+     },
      "chase_limit": {
       "anyOf": [
        {
@@ -21291,6 +21448,17 @@
       ],
       "title": "Live Price"
      },
+     "max_position_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Position Pct"
+     },
      "moved_since_scan_pct": {
       "anyOf": [
        {
@@ -21303,9 +21471,33 @@
       "description": "Live price vs scan price, %",
       "title": "Moved Since Scan Pct"
      },
+     "position_pct_of_account": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Shares x entry as % of the account",
+      "title": "Position Pct Of Account"
+     },
      "risk_budget": {
       "title": "Risk Budget",
       "type": "number"
+     },
+     "risk_if_stopped": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Dollars lost if the stop hits: shares x risk per share",
+      "title": "Risk If Stopped"
      },
      "risk_per_share": {
       "title": "Risk Per Share",
@@ -21323,17 +21515,62 @@
       "description": "The price when the scan ran",
       "title": "Scan Price"
      },
+     "setup_dips": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TradePlanDips"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How past picks of the stop's setup moved against entry (setup record)"
+     },
      "shares": {
       "title": "Shares",
       "type": "integer"
+     },
+     "shares_by_risk": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Shares the risk budget alone allows",
+      "title": "Shares By Risk"
      },
      "stop": {
       "title": "Stop",
       "type": "number"
      },
+     "stop_adr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Risk per share in ADRs; under 1 = inside a normal day's swing",
+      "title": "Stop Adr"
+     },
      "stop_pct": {
       "title": "Stop Pct",
       "type": "number"
+     },
+     "stop_rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TradePlanStopRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "target_r": {
       "items": {
@@ -21389,6 +21626,73 @@
     "title": "TradePlan",
     "type": "object"
    },
+   "TradePlanDips": {
+    "properties": {
+     "dip_4_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dip 4 Rate"
+     },
+     "dip_8_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dip 8 Rate"
+     },
+     "dip_median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dip Median"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "winner_dip_p80": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Winner Dip P80"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "matured"
+    ],
+    "title": "TradePlanDips",
+    "type": "object"
+   },
    "TradePlanLiquidity": {
     "properties": {
      "dollar_volume_20d": {
@@ -21437,6 +21741,77 @@
      "position_value"
     ],
     "title": "TradePlanLiquidity",
+    "type": "object"
+   },
+   "TradePlanStopRule": {
+    "properties": {
+     "level": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The setup's level (20-day high cleared, 10-day average, today's open or 10-day low)",
+      "title": "Level"
+     },
+     "rule": {
+      "description": "Plain-language stop rule",
+      "title": "Rule",
+      "type": "string"
+     },
+     "setup": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Named setup id the stop comes from",
+      "title": "Setup"
+     },
+     "setup_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup Name"
+     },
+     "setup_stop_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The setup stop's distance before the 2-8% clamp, %",
+      "title": "Setup Stop Pct"
+     },
+     "source": {
+      "description": "setup: where the named setup is proven wrong; volatility: half the 20-day volatility",
+      "enum": [
+       "setup",
+       "volatility"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "rule"
+    ],
+    "title": "TradePlanStopRule",
     "type": "object"
    },
    "UnreadAlerts": {
@@ -30169,6 +30544,67 @@
     "summary": "Close a logged trade (Pro)"
    }
   },
+  "/v1/journal/{trade_id}/stop": {
+   "put": {
+    "description": "Your stop for an open trade. The journal uses it for open risk (dollars lost if every\nstop hits); without one it falls back to HSF's auto stop alert (Premium).",
+    "operationId": "journal_stop_v1_journal__trade_id__stop_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "trade_id",
+      "required": true,
+      "schema": {
+       "minimum": 1,
+       "title": "Trade Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JournalStop"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Pro feature"
+     },
+     "404": {
+      "description": "Not found (or not yours)"
+     },
+     "409": {
+      "description": "Already closed"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Set or clear the stop on an open trade (Pro)"
+   }
+  },
   "/v1/legal/status": {
    "get": {
     "description": "Whether the Terms of Service and Privacy Policy are published, their current versions,\nand the agreement text for the sign-up form and upgrade buttons.",
@@ -35464,7 +35900,7 @@
   },
   "/v1/stocks/{ticker}/plan": {
    "get": {
-    "description": "The web's trade plan: stop at half the 20-day volatility (2-8%), targets at 1.5R and 3R,\nsize from your risk budget. Educational only, not advice.",
+    "description": "The web's trade plan: stop where the named setup is proven wrong (else half the 20-day\nvolatility), kept to 2-8%, targets at 1.5R and 3R, size from your risk budget (capped by\nmax_position_pct). Educational only, not advice.",
     "operationId": "stock_plan_v1_stocks__ticker__plan_get",
     "parameters": [
      {
@@ -35501,6 +35937,26 @@
        "maximum": 10,
        "title": "Risk Pct",
        "type": "number"
+      }
+     },
+     {
+      "description": "Cap one position at this % of the account",
+      "in": "query",
+      "name": "max_position_pct",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "exclusiveMinimum": 0,
+         "maximum": 100,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Cap one position at this % of the account",
+       "title": "Max Position Pct"
       }
      }
     ],

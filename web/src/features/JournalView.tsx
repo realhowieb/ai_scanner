@@ -13,6 +13,7 @@ import { Card, Empty, ErrorLine, ErrorState, Locked, Pill, RefreshStatus, Skelet
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { etTime, pct, price } from "@/lib/format";
+import { DEFAULT_PLAN_PREFS, loadPlanPrefs } from "@/lib/planPrefs";
 import { captureUsage } from "@/lib/usageAnalytics";
 import { useSession } from "@/session/SessionProvider";
 
@@ -29,9 +30,9 @@ const tone = (v: number | null | undefined) => (v == null ? "" : v > 0 ? "up" : 
 /** Premium CSV of the whole journal (every page), oldest page last as the API returns it. */
 export function journalCsv(trades: Trade[]): CsvTable {
   return {
-    header: ["Ticker", "Status", "Source", "Shares", "Entry price", "Entered (UTC)", "Exit price", "Closed (UTC)", "Mark or exit", "P&L $", "P&L %"],
+    header: ["Ticker", "Status", "Source", "Shares", "Entry price", "Entered (UTC)", "Exit price", "Closed (UTC)", "Mark or exit", "Stop", "At risk $", "P&L $", "P&L %"],
     rows: trades.map((t) => [t.ticker, t.open ? "Open" : "Closed", t.source ?? "", t.shares ?? null, round(t.entry_price, 4), t.entered_at ?? "",
-      round(t.exit_price, 4), t.closed_at ?? "", round(t.mark, 4), round(t.pnl), round(t.pnl_pct)]),
+      round(t.exit_price, 4), t.closed_at ?? "", round(t.mark, 4), round(t.stop, 4), round(t.at_risk), round(t.pnl), round(t.pnl_pct)]),
   };
 }
 
@@ -49,22 +50,25 @@ function LogTrade({ onDone }: { onDone: () => void }) {
   const [ticker, setTicker] = useState("");
   const [entry, setEntry] = useState("");
   const [shares, setShares] = useState("");
+  const [stop, setStop] = useState("");
   const act = useAction();
   const t = ticker.trim().toUpperCase();
   const e = Number(entry);
   const n = Number(shares);
-  const valid = TICKER_RE.test(t) && e > 0 && Number.isInteger(n) && n > 0;
+  const st = stop.trim() ? Number(stop) : null;
+  const valid = TICKER_RE.test(t) && e > 0 && Number.isInteger(n) && n > 0 && (st === null || st > 0);
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!valid) return;
-    const ok = await act.run(async () => { await unwrap(api.POST("/v1/journal", { body: { ticker: t, entry_price: e, shares: n } })); return true; });
-    if (ok) { captureUsage("journal_trade_logged"); setTicker(""); setEntry(""); setShares(""); onDone(); }
+    const ok = await act.run(async () => { await unwrap(api.POST("/v1/journal", { body: { ticker: t, entry_price: e, shares: n, ...(st !== null ? { stop_price: st } : {}) } })); return true; });
+    if (ok) { captureUsage("journal_trade_logged"); setTicker(""); setEntry(""); setShares(""); setStop(""); onDone(); }
   };
   return (
     <form className="inline-form" onSubmit={submit} aria-label="Log a trade">
       <label className="field"><span>Ticker</span><input value={ticker} maxLength={10} autoComplete="off" onChange={(x) => setTicker(x.target.value)} /></label>
       <label className="field"><span>Entry price ($)</span><input inputMode="decimal" value={entry} onChange={(x) => setEntry(x.target.value)} /></label>
       <label className="field"><span>Shares</span><input inputMode="numeric" value={shares} onChange={(x) => setShares(x.target.value)} /></label>
+      <label className="field"><span>Stop ($, optional)</span><input inputMode="decimal" value={stop} onChange={(x) => setStop(x.target.value)} /></label>
       <button type="submit" className="btn btn-primary" disabled={!valid || act.busy}>{act.busy ? "Logging…" : "Log trade"}</button>
       <ErrorLine error={act.error} />
     </form>
@@ -75,8 +79,12 @@ function Row({ t, pro, onChanged }: { t: Trade; pro: boolean; onChanged: () => v
   const [closing, setClosing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exit, setExit] = useState("");
+  const [editingStop, setEditingStop] = useState(false);
+  const [stopIn, setStopIn] = useState("");
   const close = useAction();
   const del = useAction();
+  const saveStop = useAction();
+  const stopVal = stopIn.trim() ? Number(stopIn) : null;
   return (
     <tr>
       <td><TickerLink ticker={t.ticker} /> {t.open ? <Pill tone="up">Open</Pill> : <Pill>Closed</Pill>}
@@ -86,11 +94,16 @@ function Row({ t, pro, onChanged }: { t: Trade; pro: boolean; onChanged: () => v
       <td className="num mono">{t.shares ?? "—"}</td>
       <td className="num mono">{price(t.entry_price)}</td>
       <td className="num mono">{t.open ? price(t.mark) : price(t.exit_price)}</td>
+      <td className="num mono" data-testid="trade-stop">{!t.open ? "—" : t.stop != null
+        ? <>{price(t.stop)}{t.stop_source === "auto" && <span className="cap" title="HSF's auto stop alert (Premium)"> auto</span>}</>
+        : <span className="tone-warn">no stop</span>}</td>
+      <td className="num mono down">{t.open && t.at_risk != null ? price(t.at_risk) : t.open ? <span className="tone-warn">?</span> : "—"}</td>
       <td className={`num mono ${tone(t.pnl)}`}>{t.pnl != null ? `${t.pnl < 0 ? "-" : ""}${price(Math.abs(t.pnl))}` : "—"} <span className="cap">{pct(t.pnl_pct)}</span></td>
       <td className="cap hide-narrow">{etTime(t.open ? t.entered_at : t.closed_at)}</td>
       <td className="num">
         {pro && (
           <div className="row-actions end">
+            {t.open && <button type="button" className="btn btn-sm" onClick={() => { saveStop.clear(); setStopIn(t.stop_price != null ? String(t.stop_price) : t.stop != null ? String(t.stop) : ""); setEditingStop(true); }}>{t.stop_price != null ? "Edit stop" : "Set stop"}</button>}
             {t.open && <button type="button" className="btn btn-sm" onClick={() => { close.clear(); setExit(t.mark ? String(Math.round(t.mark * 100) / 100) : ""); setClosing(true); }}>Close</button>}
             <button type="button" className="btn btn-sm btn-danger-outline" aria-label={`Delete the ${t.ticker} trade`} onClick={() => { del.clear(); setDeleting(true); }}>Delete</button>
           </div>
@@ -103,12 +116,38 @@ function Row({ t, pro, onChanged }: { t: Trade; pro: boolean; onChanged: () => v
               <button type="submit" className="btn btn-primary" disabled={!(Number(exit) > 0) || close.busy}>{close.busy ? "Closing…" : "Close trade"}</button></div>
           </form>
         </Dialog>
+        <Dialog open={editingStop} title={`Stop for ${t.ticker}`} onClose={() => setEditingStop(false)}>
+          <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (stopVal === null || stopVal > 0) void saveStop.run(async () => { await unwrap(api.PUT("/v1/journal/{trade_id}/stop", { ...tid(t.id), body: { stop_price: stopVal } })); setEditingStop(false); onChanged(); return true; }); }}>
+            <label className="field"><span>Stop price ($)</span><input inputMode="decimal" value={stopIn} onChange={(e) => setStopIn(e.target.value)} data-autofocus /></label>
+            <p className="cap">Used for open risk: what you&apos;d lose from the current price if the stop hits. Leave empty to clear it.</p>
+            <ErrorLine error={saveStop.error} />
+            <div className="row-actions end"><button type="button" className="btn" onClick={() => setEditingStop(false)}>Cancel</button>
+              <button type="submit" className="btn btn-primary" disabled={(stopVal !== null && !(stopVal > 0)) || saveStop.busy}>{saveStop.busy ? "Saving…" : "Save stop"}</button></div>
+          </form>
+        </Dialog>
         <ConfirmDialog open={deleting} title={`Delete the ${t.ticker} trade?`} confirmLabel="Delete trade" busy={del.busy}
           body={<p>It disappears from your journal and its stats. This can&apos;t be undone.</p>} error={<ErrorLine error={del.error} />}
           onClose={() => setDeleting(false)}
           onConfirm={() => void del.run(async () => { await unwrap(api.DELETE("/v1/journal/{trade_id}", tid(t.id))); setDeleting(false); onChanged(); return true; })} />
       </td>
     </tr>
+  );
+}
+
+/** Total dollars lost if every open trade's stop hits, as a share of the account size saved in
+ * the trade plan settings, and how many open trades have no stop. */
+export function OpenRisk({ summary, openCount }: { summary: Record<string, unknown> | undefined; openCount: number }) {
+  const [prefs] = useState(() => (typeof window === "undefined" ? DEFAULT_PLAN_PREFS : loadPlanPrefs()));
+  if (!openCount) return null;
+  const risk = typeof summary?.open_risk === "number" ? summary.open_risk : null;
+  const noStop = typeof summary?.open_without_stop === "number" ? summary.open_without_stop : 0;
+  return (
+    <p className="open-risk" data-testid="journal-open-risk">
+      Total at risk {risk != null ? <strong className="down">{price(risk)}</strong> : <strong>—</strong>}
+      {risk != null && <span className="cap"> = {(risk / prefs.size * 100).toFixed(1)}% of a {price(prefs.size)} account</span>}
+      {noStop > 0 && <span className="tone-warn"> · {noStop} open trade{noStop === 1 ? " has" : "s have"} no stop</span>}
+      <span className="cap"> (open trades on this page; account size from your trade plan settings)</span>
+    </p>
   );
 }
 
@@ -149,11 +188,12 @@ export function JournalView() {
               <span><strong>{pct(stats?.closed ? (typeof j.data.summary?.avg_return_pct === "number" ? j.data.summary.avg_return_pct : stats.avg_return_pct) : null)}</strong> avg return (all closed trades)</span>
               <span><strong>{pct(stats?.closed ? metric(j.data.summary?.win_rate, (stats.wins ?? 0) / stats.closed * 100) : null)}</strong> win rate (all closed trades)</span>
             </div>
+            <OpenRisk summary={j.data.summary} openCount={j.data.trades.filter((t) => t.open).length} />
             {!stats?.closed && <p className="cap">No closed trades yet; return and win-rate statistics are unavailable.</p>}
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th scope="col">Ticker</th><th scope="col" className="num">Shares</th><th scope="col" className="num">Entry</th>
-                  <th scope="col" className="num">Mark / exit</th><th scope="col" className="num">P&amp;L</th><th scope="col" className="hide-narrow">When</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                  <th scope="col" className="num">Mark / exit</th><th scope="col" className="num">Stop</th><th scope="col" className="num">At risk</th><th scope="col" className="num">P&amp;L</th><th scope="col" className="hide-narrow">When</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>{j.data.trades.map((t) => <Row key={t.id} t={t} pro={pro} onChanged={refresh} />)}</tbody>
               </table>
             </div>
