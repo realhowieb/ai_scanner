@@ -1214,6 +1214,19 @@ def main():
         print(f"[cron] opportunity freeze failed: {e}")
         _capture(e)
 
+    # Named setups (scan.setups): first sighting per stock, setup and day, for the
+    # per-setup track record. Own table, so it never touches signal_outcomes.
+    try:
+        from analytics.setup_record import record_latest_run
+
+        if _records_research():
+            tagged = record_latest_run()
+            if tagged:
+                print(f"[setup_record] tagged {tagged} setup sighting(s)")
+    except Exception as e:
+        print(f"[cron] setup sightings failed: {e}")
+        _capture(e)
+
     # HSF intelligence alerts: detect opportunity state-changes between the two
     # latest snapshots and notify subscribed users. Owned by the background
     # pipeline (never a page render); fails independently.
@@ -1278,6 +1291,17 @@ def main():
             print(f"[signal_outcomes] benchmark filled for {filled} matured signal(s)")
     except Exception as e:
         print(f"[cron] benchmark backfill failed: {e}")
+        _capture(e)
+
+    # Settle named-setup sightings (same scoring as the track record above).
+    try:
+        from analytics.setup_record import score_pending
+
+        settled = score_pending()
+        if settled:
+            print(f"[setup_record] scored {settled} setup sighting(s)")
+    except Exception as e:
+        print(f"[cron] setup outcome scoring failed: {e}")
         _capture(e)
 
     # Postmarket slots additionally send the evening wrap (throttled once/day).

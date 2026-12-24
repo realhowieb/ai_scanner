@@ -177,6 +177,50 @@ class SessionCard(BaseModel):
     movers: List[Mover] = []
 
 
+class SetupRuleCheck(BaseModel):
+    label: str = Field(description="The rule in plain words")
+    passed: Optional[bool] = Field(default=None, description="True/False; null when the scan lacked the number")
+    value: Optional[str] = Field(default=None, description="The actual number behind the rule, formatted")
+
+
+class NamedSetup(BaseModel):
+    id: str = Field(description="breakout, pullback, gap_and_go, coiled, golden_cross or oversold_bounce")
+    name: str
+    summary: str = Field(description="The setup in one sentence")
+    matched: bool = True
+    rules: List[SetupRuleCheck] = []
+
+
+class SetupRecordRow(BaseModel):
+    id: str
+    name: str
+    summary: str
+    rules: List[str] = []
+    picks: int = Field(description="Sightings: each stock once per setup per trading day")
+    matured: int = Field(description="Picks whose 5 trading days are over")
+    pending: int
+    recomputed: int = Field(default=0, description="Picks rebuilt from saved past scans rather than tagged live")
+    enough_data: bool = Field(description="At least min_picks matured picks; below that the numbers are null")
+    hit_rate: Optional[float] = Field(default=None, description="% of matured picks whose best high reached +4% within 5 days")
+    avg_return_5d: Optional[float] = Field(default=None, description="Average close-to-close move over 5 trading days, %")
+    median_return_5d: Optional[float] = None
+    avg_vs_spy_5d: Optional[float] = Field(default=None, description="Average 5-day move minus SPY's over the same days, points")
+    up_rate: Optional[float] = Field(default=None, description="% of matured picks up after 5 days")
+    worst_5pct: Optional[float] = Field(default=None, description="5th percentile of the 5-day move, %")
+    worst: Optional[float] = None
+    first_day: Optional[str] = None
+    last_day: Optional[str] = None
+
+
+class SetupRecord(BaseModel):
+    rules_version: str
+    min_picks: int
+    hit_threshold_pct: float
+    horizon_days: int
+    setups: List[SetupRecordRow] = []
+    generated_at: Optional[str] = None
+
+
 class Setup(BaseModel):
     ticker: str
     score: int
@@ -188,6 +232,8 @@ class Setup(BaseModel):
     gap_pct: Optional[float] = None
     rvol: Optional[float] = None
     prob: Optional[float] = Field(default=None, description="PreBreakout model output; null below Premium")
+    named_setups: List[NamedSetup] = Field(default=[], description=(
+        "Named rules-based setups this stock matches in the scan, each with its rule checklist (scan.setups)"))
 
 
 class TopSetups(BaseModel):
@@ -395,6 +441,12 @@ class SectorCount(BaseModel):
     count: int
 
 
+class NamedSetupCount(BaseModel):
+    id: str
+    name: str
+    count: int = Field(description="Rows the plan sees that match this setup (before the setup filter)")
+
+
 class LatestScan(BaseModel):
     freshness: Optional[DataFreshness] = None
     scan_at: Optional[str] = Field(default=None, description="ISO time of the market scan; null when none exists")
@@ -407,6 +459,8 @@ class LatestScan(BaseModel):
         "ISO time of the scan that previous_rank compares with; null when there is none (no row is new then)"))
     sectors: List[SectorCount] = Field(default=[], description=(
         "Sectors among the plan's rows that pass the other filters, most first; the Sector filter's choices"))
+    named_setup_counts: List[NamedSetupCount] = Field(default=[], description=(
+        "Each named setup with how many of the plan's rows match it; the Setup filter's choices"))
     setups: List[ScanSetup] = []
 
 

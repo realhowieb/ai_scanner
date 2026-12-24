@@ -160,6 +160,15 @@ def _ticker_of(row: Dict[str, Any]) -> str:
     return str(_col(row, "Ticker", "Symbol", "ticker") or "").strip().upper()
 
 
+def _named_setups(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    try:
+        from scan.setups import merge
+
+        return merge(rows)
+    except Exception:  # noqa: BLE001 - a display extra never breaks the ranking
+        return []
+
+
 def consolidate_scanner_results(
     rows: List[Dict[str, Any]], *, top_n: Optional[int] = None
 ) -> List[Dict[str, Any]]:
@@ -182,12 +191,14 @@ def consolidate_scanner_results(
     from analytics.prediction_provenance import models_by_ticker
     source_models = models_by_ticker(rows or [])
     acc: Dict[str, Dict[str, Any]] = {}
+    raw_by_ticker: Dict[str, List[Dict[str, Any]]] = {}
     for raw in (rows or []):
         if not isinstance(raw, dict):
             continue
         t = _ticker_of(raw)
         if not t:
             continue
+        raw_by_ticker.setdefault(t, []).append(raw)
         f = _row_to_signal_fields(raw)
         cur = acc.get(t)
         if cur is None:
@@ -228,6 +239,9 @@ def consolidate_scanner_results(
             "chg_pct": s["chg_pct"], "gap_pct": s["gap_pct"],
             "last": s.get("last"), "rvol": s.get("rvol"),
             "rs_10d": s.get("rs_10d"), "rs_20d": s.get("rs_20d"), "rs_line_high": s.get("rs_line_high"),
+            # Named rules-based setups this name matches, with each rule's check (display +
+            # per-setup track record; the HSF score doesn't use them).
+            "named_setups": _named_setups(raw_by_ticker.get(s["ticker"]) or []),
         })
 
     _add_prob_rank(opps)
