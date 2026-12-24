@@ -134,8 +134,8 @@ def latest_scan(entitlements: Dict[str, bool], tier: str, *, limit: int, offset:
                 size: Optional[str] = None, beating_spy: bool = False,
                 stocks_only: bool = False, named_setup: Optional[str] = None) -> Dict[str, Any]:
     from analytics.data_freshness import describe
-    from scan.setups import SETUP_IDS, SETUP_NAMES
     from api.sectors import cap_bucket, market_cap_for, sector_for
+    from scan.setups import SETUP_IDS, SETUP_NAMES
     from ui.entitlement_view import redact_prebreakout_rows
 
     cap = max_results_for(tier)
