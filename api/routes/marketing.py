@@ -137,6 +137,21 @@ def register(app: FastAPI) -> None:
         except Exception:
             raise HTTPException(503, "The track record isn't available right now.") from None
 
+    @app.get("/v1/public/setups", response_model=models.SetupRecord,
+             responses={429: {"description": "Too many requests"}, 503: {"description": "Setups unavailable"}},
+             summary="Named rules-based setups and how each has done (public)")
+    def public_setups(_l: None = Depends(ratelimit.limit("share"))) -> Dict[str, Any]:
+        """Every named setup's plain rules, and its record so far: each stock counted once per
+        setup per day, scored from that day's close to 5 trading days later (best high for
+        "reached +4%"), vs SPY over the same days, losers included. Fewer than min_picks
+        matured picks shows the count only. Ordered by number of picks, never by results."""
+        from analytics.setup_record import public_setups as load
+
+        try:
+            return json_safe(load())
+        except Exception:
+            raise HTTPException(503, "The setup record isn't available right now.") from None
+
     @app.get("/v1/market/condition", response_model=models.MarketCondition,
              responses={429: {"description": "Too many requests"}},
              summary="Market condition: Trending up, Choppy or Risk-off (public)")

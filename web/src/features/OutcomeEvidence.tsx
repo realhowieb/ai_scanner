@@ -3,6 +3,7 @@
 // Outcome Intelligence views (/v1/outcomes/*). Evidence first: every number sits next
 // to its sample size and evidence label, every bucket/horizon/setup is shown (weak ones
 // included), and nothing is picked as "best". Returns are fractions from the API.
+import { SetupRecordCard } from "./NamedSetups";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -276,6 +277,7 @@ export function OutcomeEvidence() {
       <SummaryCard s={sum.data} />
       {scores.data ? <ScoresCard d={scores.data} /> : scores.error ? <ErrorState error={scores.error} onRetry={scores.reload} what="score buckets" /> : <Skeleton rows={6} label="Loading score buckets" />}
       {hz.data ? <HorizonsCard d={hz.data} /> : hz.error ? <ErrorState error={hz.error} onRetry={hz.reload} what="holding periods" /> : <Skeleton rows={3} label="Loading holding periods" />}
+      <SetupRecordCard />
       {setups.data ? <SetupsCard d={setups.data} /> : setups.error ? <ErrorState error={setups.error} onRetry={setups.reload} what="setups" /> : <Skeleton rows={4} label="Loading setups" />}
       {conds.data ? <ConditionsCard d={conds.data} /> : conds.error ? (conds.error.status === 422 ? null : <ErrorState error={conds.error} onRetry={conds.reload} what="market conditions" />) : <Skeleton rows={3} label="Loading market conditions" />}
       <ThroughTimeCard />
