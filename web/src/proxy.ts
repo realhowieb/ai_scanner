@@ -19,7 +19,7 @@ function marketing(req: NextRequest): NextResponse {
 
 // The app's own pages this guard looks at (the plain matcher entries below). The marketing
 // matcher can also reach other hosts, so anything else passes straight through.
-const APP_SECTIONS = ["/share", "/today", "/scanner", "/stocks", "/watchlists", "/alerts", "/account", "/track-record",
+const APP_SECTIONS = ["/share", "/ticker", "/today", "/scanner", "/stocks", "/watchlists", "/alerts", "/account", "/track-record",
   "/brief", "/journal", "/ask", "/day-trader", "/paper", "/admin"];
 function guarded(pathname: string): boolean {
   return ["/", "/login", "/signup", "/signed-out"].includes(pathname)
@@ -43,6 +43,11 @@ export function proxy(req: NextRequest) {
     const [ticker = "", ...rest] = pathname.slice("/share/".length).split("/");
     return signedIn && ticker && rest.length === 0 ? NextResponse.redirect(new URL(`/stocks/${ticker}`, req.url)) : NextResponse.next();
   }
+  if (pathname === "/ticker" || pathname.startsWith("/ticker/")) {
+    // Public ticker pages: members go straight to the full stock page; the index stays public.
+    const [ticker = "", ...rest] = pathname.slice("/ticker/".length).split("/");
+    return signedIn && ticker && rest.length === 0 ? NextResponse.redirect(new URL(`/stocks/${ticker}`, req.url)) : NextResponse.next();
+  }
   if (!signedIn) {
     const to = new URL("/login", req.url);
     to.searchParams.set("next", pathname + search);
@@ -56,5 +61,5 @@ export const config = {
     // Every page on the marketing host (www.hsfinest.com), apart from build files.
     // Kept literal: Next reads this config at build time.
     { source: "/((?!_next/static|_next/image).*)", has: [{ type: "host", value: "(www\\.)?hsfinest\\.com" }] },
-    "/", "/login", "/signup", "/signed-out", "/share/:path*", "/today/:path*", "/scanner/:path*", "/stocks/:path*", "/watchlists/:path*", "/alerts/:path*", "/account/:path*", "/track-record/:path*", "/brief/:path*", "/journal/:path*", "/ask/:path*", "/day-trader/:path*", "/paper/:path*", "/admin/:path*"],
+    "/", "/login", "/signup", "/signed-out", "/share/:path*", "/ticker/:path*", "/today/:path*", "/scanner/:path*", "/stocks/:path*", "/watchlists/:path*", "/alerts/:path*", "/account/:path*", "/track-record/:path*", "/brief/:path*", "/journal/:path*", "/ask/:path*", "/day-trader/:path*", "/paper/:path*", "/admin/:path*"],
 };

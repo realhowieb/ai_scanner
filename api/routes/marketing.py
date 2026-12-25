@@ -152,6 +152,39 @@ def register(app: FastAPI) -> None:
         except Exception:
             raise HTTPException(503, "The setup record isn't available right now.") from None
 
+    @app.get("/v1/public/tickers", response_model=models.PublicTickerIndex,
+             responses={429: {"description": "Too many requests"}, 503: {"description": "Index unavailable"}},
+             summary="Stocks with a public ticker page: setup history or in the latest scan (public)")
+    def public_tickers(_l: None = Depends(ratelimit.limit("ticker_pages"))) -> Dict[str, Any]:
+        """Every stock that has matched a named setup since the record began, or has a row in
+        the latest scan, most sightings first, with its sector and today's matched setups.
+        The website's /ticker index and sitemap are built from it. Cached 30 minutes."""
+        from api.ticker_pages import index
+
+        try:
+            return json_safe(index())
+        except Exception:
+            raise HTTPException(503, "The ticker index isn't available right now.") from None
+
+    @app.get("/v1/public/tickers/{ticker}", response_model=models.PublicTickerPage,
+             responses={404: {"description": "Not a listed US stock"}, 429: {"description": "Too many requests"},
+                        503: {"description": "Page unavailable"}},
+             summary="A stock's public ticker page: setup check, setup record, its past setups (public)")
+    def public_ticker(ticker: str = Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,9}$"),
+                      _l: None = Depends(ratelimit.limit("ticker_pages"))) -> Dict[str, Any]:
+        """The six named setups checked against the stock's row in the latest scan (each rule
+        with its number), each matched setup's record across all stocks, the stock's own past
+        sightings with 5-day results (losers included), market condition, sector strength and
+        next earnings. Never the HSF Score, reasons, risks or trade plan. Cached 15 minutes."""
+        from api.ticker_pages import UnknownTicker, page
+
+        try:
+            return json_safe(page(ticker))
+        except UnknownTicker:
+            raise HTTPException(404, "We don't have that stock.") from None
+        except Exception:
+            raise HTTPException(503, "This page isn't available right now.") from None
+
     @app.get("/v1/market/condition", response_model=models.MarketCondition,
              responses={429: {"description": "Too many requests"}},
              summary="Market condition: Trending up, Choppy or Risk-off (public)")

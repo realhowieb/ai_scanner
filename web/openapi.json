@@ -15710,6 +15710,250 @@
     "title": "PublicStock",
     "type": "object"
    },
+   "PublicTickerIndex": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "scan_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scan At"
+     },
+     "tickers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TickerIndexRow"
+      },
+      "title": "Tickers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "PublicTickerIndex",
+    "type": "object"
+   },
+   "PublicTickerPage": {
+    "properties": {
+     "change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Pct"
+     },
+     "checks": {
+      "default": [],
+      "description": "All six setups checked on its latest scan row, matched first",
+      "items": {
+       "$ref": "#/components/schemas/TickerSetupCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "condition": {
+      "$ref": "#/components/schemas/TickerCondition"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "in_latest_scan": {
+      "title": "In Latest Scan",
+      "type": "boolean"
+     },
+     "indexable": {
+      "description": "Has setup history or a row in the latest scan; otherwise the page is noindex",
+      "title": "Indexable",
+      "type": "boolean"
+     },
+     "industry": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Industry"
+     },
+     "market_cap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap"
+     },
+     "matched": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TickerSetupName"
+      },
+      "title": "Matched",
+      "type": "array"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "next_earnings": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Earnings"
+     },
+     "own": {
+      "$ref": "#/components/schemas/TickerOwnSummary"
+     },
+     "past": {
+      "default": [],
+      "description": "Its own past setup sightings, newest first, losers included",
+      "items": {
+       "$ref": "#/components/schemas/TickerPastSetup"
+      },
+      "title": "Past",
+      "type": "array"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     },
+     "price_from_scan": {
+      "default": false,
+      "title": "Price From Scan",
+      "type": "boolean"
+     },
+     "records": {
+      "default": [],
+      "description": "Each matched setup's record across all stocks",
+      "items": {
+       "$ref": "#/components/schemas/TickerSetupRecord"
+      },
+      "title": "Records",
+      "type": "array"
+     },
+     "related": {
+      "$ref": "#/components/schemas/TickerRelated"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "string"
+     },
+     "scan_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scan At"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "sector_strength": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TickerSectorStrength"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "ticker": {
+      "title": "Ticker",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticker",
+     "in_latest_scan",
+     "rules_version",
+     "own",
+     "condition",
+     "related",
+     "indexable"
+    ],
+    "title": "PublicTickerPage",
+    "type": "object"
+   },
    "PublicTopSetup": {
     "properties": {
      "change_pct": {
@@ -20856,6 +21100,468 @@
      "expires_in_minutes"
     ],
     "title": "TelegramLink",
+    "type": "object"
+   },
+   "TickerCondition": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     }
+    },
+    "required": [
+     "available"
+    ],
+    "title": "TickerCondition",
+    "type": "object"
+   },
+   "TickerIndexRow": {
+    "properties": {
+     "last_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Day"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "ticker": {
+      "title": "Ticker",
+      "type": "string"
+     },
+     "today": {
+      "default": [],
+      "description": "Setup ids it matches in the latest scan",
+      "items": {
+       "type": "string"
+      },
+      "title": "Today",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ticker",
+     "picks"
+    ],
+    "title": "TickerIndexRow",
+    "type": "object"
+   },
+   "TickerOwnSummary": {
+    "properties": {
+     "avg_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Return 5D"
+     },
+     "first_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Day"
+     },
+     "last_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Day"
+     },
+     "matured": {
+      "default": 0,
+      "title": "Matured",
+      "type": "integer"
+     },
+     "picks": {
+      "default": 0,
+      "title": "Picks",
+      "type": "integer"
+     },
+     "up": {
+      "default": 0,
+      "title": "Up",
+      "type": "integer"
+     }
+    },
+    "title": "TickerOwnSummary",
+    "type": "object"
+   },
+   "TickerPastSetup": {
+    "properties": {
+     "day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "dip_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Deepest low within the 5 days, % from the entry",
+      "title": "Dip 5D"
+     },
+     "matured": {
+      "description": "Its 5 trading days are over",
+      "title": "Matured",
+      "type": "boolean"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Price at the scan that first saw it that day",
+      "title": "Price"
+     },
+     "return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return 5D"
+     },
+     "setup": {
+      "title": "Setup",
+      "type": "string"
+     },
+     "setup_name": {
+      "title": "Setup Name",
+      "type": "string"
+     },
+     "vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs Spy 5D"
+     }
+    },
+    "required": [
+     "setup",
+     "setup_name",
+     "matured"
+    ],
+    "title": "TickerPastSetup",
+    "type": "object"
+   },
+   "TickerRelated": {
+    "properties": {
+     "sector": {
+      "default": [],
+      "description": "Other stocks in its sector with setup history",
+      "items": {
+       "type": "string"
+      },
+      "title": "Sector",
+      "type": "array"
+     },
+     "setup": {
+      "default": [],
+      "description": "Other stocks matching its first setup in the latest scan",
+      "items": {
+       "type": "string"
+      },
+      "title": "Setup",
+      "type": "array"
+     }
+    },
+    "title": "TickerRelated",
+    "type": "object"
+   },
+   "TickerSectorStrength": {
+    "properties": {
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Count"
+     },
+     "etf": {
+      "title": "Etf",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "rank": {
+      "title": "Rank",
+      "type": "integer"
+     },
+     "vs_spy_20d": {
+      "title": "Vs Spy 20D",
+      "type": "number"
+     }
+    },
+    "required": [
+     "etf",
+     "label",
+     "vs_spy_20d",
+     "rank"
+    ],
+    "title": "TickerSectorStrength",
+    "type": "object"
+   },
+   "TickerSetupCheck": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "matched": {
+      "title": "Matched",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passed": {
+      "description": "Rules that passed",
+      "title": "Passed",
+      "type": "integer"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SetupRuleCheck"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "matched",
+     "passed",
+     "total"
+    ],
+    "title": "TickerSetupCheck",
+    "type": "object"
+   },
+   "TickerSetupName": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "TickerSetupName",
+    "type": "object"
+   },
+   "TickerSetupRecord": {
+    "properties": {
+     "avg_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Return 5D"
+     },
+     "avg_vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Vs Spy 5D"
+     },
+     "dip_median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dip Median"
+     },
+     "enough_data": {
+      "title": "Enough Data",
+      "type": "boolean"
+     },
+     "first_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Day"
+     },
+     "hit_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hit Rate"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "up_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Up Rate"
+     },
+     "worst_5pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst 5Pct"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "picks",
+     "matured",
+     "enough_data"
+    ],
+    "title": "TickerSetupRecord",
     "type": "object"
    },
    "TickersBody": {
@@ -34762,6 +35468,91 @@
      }
     },
     "summary": "Email list status behind a confirm or unsubscribe link"
+   }
+  },
+  "/v1/public/tickers": {
+   "get": {
+    "description": "Every stock that has matched a named setup since the record began, or has a row in\nthe latest scan, most sightings first, with its sector and today's matched setups.\nThe website's /ticker index and sitemap are built from it. Cached 30 minutes.",
+    "operationId": "public_tickers_v1_public_tickers_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicTickerIndex"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     },
+     "503": {
+      "description": "Index unavailable"
+     }
+    },
+    "summary": "Stocks with a public ticker page: setup history or in the latest scan (public)"
+   }
+  },
+  "/v1/public/tickers/{ticker}": {
+   "get": {
+    "description": "The six named setups checked against the stock's row in the latest scan (each rule\nwith its number), each matched setup's record across all stocks, the stock's own past\nsightings with 5-day results (losers included), market condition, sector strength and\nnext earnings. Never the HSF Score, reasons, risks or trade plan. Cached 15 minutes.",
+    "operationId": "public_ticker_v1_public_tickers__ticker__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ticker",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9.\\-]{0,9}$",
+       "title": "Ticker",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicTickerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not a listed US stock"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     },
+     "503": {
+      "description": "Page unavailable"
+     }
+    },
+    "summary": "A stock's public ticker page: setup check, setup record, its past setups (public)"
    }
   },
   "/v1/public/top-setups": {
