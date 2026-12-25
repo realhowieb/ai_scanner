@@ -562,12 +562,14 @@ await step("Public ticker pages: index, setup check, past setups, no score", asy
     const check = await ap.getByTestId("ticker-setup-check").count();
     const past = await ap.getByTestId("ticker-past-setups").count();
     const rows = await ap.locator("[data-testid='ticker-past-setups'] tbody tr").count();
+    // A stock that is only in the latest scan (no sightings yet) says so instead of listing rows.
+    const none = await ap.getByTestId("ticker-past-setups").getByText(/hasn't matched one of HSF's setups/).count();
     const canonical = await ap.locator("link[rel='canonical']").getAttribute("href").catch(() => null);
     const score = await ap.getByText(/HSF Score \d/).count();
     const overflow = await ap.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     await shot(ap, "journey-ticker-page-phone");
-    ok = h1.includes(t) && check === 1 && past === 1 && rows > 0 && !!canonical?.endsWith(`/ticker/${t}`) && score === 0 && !overflow;
-    detail = `${t}: h1 "${h1}", check ${check}, past rows ${rows}, canonical ${canonical}, score text ${score}${overflow ? ", scrolls sideways" : ""}`;
+    ok = h1.includes(t) && check === 1 && past === 1 && (rows > 0 || none === 1) && !!canonical?.endsWith(`/ticker/${t}`) && score === 0 && !overflow;
+    detail = `${t}: h1 "${h1}", check ${check}, past rows ${rows}${none ? " (no history yet)" : ""}, canonical ${canonical}, score text ${score}${overflow ? ", scrolls sideways" : ""}`;
   }
   await anon.close();
   check("Public ticker pages: index, setup check, past setups, no score", ok, detail);
