@@ -149,3 +149,44 @@ def fetch_all(rules_version: str, since: Optional[dt.date] = None) -> List[Dict[
         return rows
     finally:
         conn.close()
+
+
+def fetch_ticker(rules_version: str, ticker: str, limit: int = 40) -> List[Dict[str, Any]]:
+    """One stock's sightings of one rules version, newest first (public ticker page)."""
+    conn = get_neon_conn()
+    if conn is None:
+        return []
+    try:
+        _ensure_schema(conn)
+        cur = conn.cursor()
+        cols = [c for c in COLUMNS]
+        cur.execute(
+            f"SELECT {', '.join(cols)} FROM setup_observations "  # nosec B608 - fixed columns
+            "WHERE rules_version = %s AND ticker = %s ORDER BY entry_day DESC, id DESC LIMIT %s",
+            (rules_version, str(ticker).upper(), int(limit)),
+        )
+        rows = [_row(r, cols) for r in cur.fetchall() or []]
+        cur.close()
+        return rows
+    finally:
+        conn.close()
+
+
+def ticker_counts(rules_version: str) -> List[Dict[str, Any]]:
+    """Every stock with at least one sighting: {ticker, picks, last_day}, most picks first."""
+    conn = get_neon_conn()
+    if conn is None:
+        return []
+    try:
+        _ensure_schema(conn)
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT ticker, COUNT(*) AS picks, MAX(entry_day) AS last_day FROM setup_observations "
+            "WHERE rules_version = %s GROUP BY ticker ORDER BY COUNT(*) DESC, ticker ASC",
+            (rules_version,),
+        )
+        rows = [_row(r, ("ticker", "picks", "last_day")) for r in cur.fetchall() or []]
+        cur.close()
+        return rows
+    finally:
+        conn.close()

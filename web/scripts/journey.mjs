@@ -543,6 +543,38 @@ await step("Setup record splits by market condition; landing page states rules a
     `setup card ${setupCard}, toggle ${hasToggle}, ${cells} cells; headline "${h1}"`);
 });
 
+await step("Public ticker pages: index, setup check, past setups, no score", async () => {
+  // /ticker lists stocks with setup history; a ticker page shows today's rule check and the
+  // stock's past setups signed out, points search engines at /ticker/{T}, and never shows the HSF Score.
+  // A fresh database (CI) has no setup history: then only the index heading is required.
+  const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ap = await anon.newPage();
+  await ap.goto(`${BASE}/ticker`);
+  await ap.getByRole("heading", { level: 1, name: "Stocks and their setup history" }).waitFor();
+  const first = ap.locator("main a[href^='/ticker/']").first();
+  const href = (await first.count()) ? await first.getAttribute("href") : null;
+  let detail = "index empty (no setup history yet)";
+  let ok = true;
+  if (href) {
+    await ap.goto(`${BASE}${href}`);
+    const t = href.split("/").pop();
+    const h1 = ((await ap.getByRole("heading", { level: 1 }).first().textContent()) ?? "").trim();
+    const check = await ap.getByTestId("ticker-setup-check").count();
+    const past = await ap.getByTestId("ticker-past-setups").count();
+    const rows = await ap.locator("[data-testid='ticker-past-setups'] tbody tr").count();
+    // A stock that is only in the latest scan (no sightings yet) says so instead of listing rows.
+    const none = await ap.getByTestId("ticker-past-setups").getByText(/hasn't matched one of HSF's setups/).count();
+    const canonical = await ap.locator("link[rel='canonical']").getAttribute("href").catch(() => null);
+    const score = await ap.getByText(/HSF Score \d/).count();
+    const overflow = await ap.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    await shot(ap, "journey-ticker-page-phone");
+    ok = h1.includes(t) && check === 1 && past === 1 && (rows > 0 || none === 1) && !!canonical?.endsWith(`/ticker/${t}`) && score === 0 && !overflow;
+    detail = `${t}: h1 "${h1}", check ${check}, past rows ${rows}${none ? " (no history yet)" : ""}, canonical ${canonical}, score text ${score}${overflow ? ", scrolls sideways" : ""}`;
+  }
+  await anon.close();
+  check("Public ticker pages: index, setup check, past setups, no score", ok, detail);
+});
+
 await step("sign-up form is short and keeps a plan picked on Pricing", async () => {
   const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const ap = await anon.newPage();
