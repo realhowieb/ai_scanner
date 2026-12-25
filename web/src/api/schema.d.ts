@@ -2226,6 +2226,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market/sectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sector strength: each sector ETF's 20 sessions vs SPY, ranked (public)
+         * @description Context only: the 11 S&P sector ETFs' last-20-session return minus SPY's, best first.
+         *     It never changes the HSF Score or the order of results (setups in the strongest sectors
+         *     did not do better in past scans). available=false when prices can't be loaded.
+         */
+        get: operations["market_sectors_v1_market_sectors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/market/tape": {
         parameters: {
             query?: never;
@@ -11186,6 +11208,60 @@ export interface components {
             /** Sector */
             sector: string;
         };
+        /** SectorStrength */
+        SectorStrength: {
+            /** As Of */
+            as_of?: string | null;
+            /** Available */
+            available: boolean;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Lookback
+             * @default 20
+             */
+            lookback: number;
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors: components["schemas"]["SectorStrengthRow"][];
+            /** Spy Return 20D */
+            spy_return_20d?: number | null;
+        };
+        /** SectorStrengthRow */
+        SectorStrengthRow: {
+            /**
+             * Etf
+             * @description SPDR sector ETF used for it
+             */
+            etf: string;
+            /** Label */
+            label: string;
+            /**
+             * Rank
+             * @description 1 = strongest of the sectors listed
+             */
+            rank: number;
+            /**
+             * Return 20D
+             * @description ETF's move over the last 20 sessions, %
+             */
+            return_20d: number;
+            /**
+             * Sector
+             * @description Sector name as on stock pages (Nasdaq screener)
+             */
+            sector: string;
+            /**
+             * Vs Spy 20D
+             * @description return_20d minus SPY's over the same sessions, points
+             */
+            vs_spy_20d: number;
+        };
         /**
          * SessionCard
          * @description Before the open (shown 8:35-10:30 ET) / After the close. Pro+; below Pro `locked`
@@ -11235,6 +11311,33 @@ export interface components {
             status?: string | null;
             /** Ticker */
             ticker: string;
+        };
+        /** SetupConditionRow */
+        SetupConditionRow: {
+            /** Avg Return 5D */
+            avg_return_5d?: number | null;
+            /** Avg Vs Spy 5D */
+            avg_vs_spy_5d?: number | null;
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "trending_up" | "choppy" | "risk_off";
+            /**
+             * Enough Data
+             * @description At least min_picks matured picks in this condition; below that the numbers are null
+             */
+            enough_data: boolean;
+            /** Hit Rate */
+            hit_rate?: number | null;
+            /** Label */
+            label: string;
+            /** Matured */
+            matured: number;
+            /** Picks */
+            picks: number;
+            /** Up Rate */
+            up_rate?: number | null;
         };
         /** SetupMix */
         SetupMix: {
@@ -11303,6 +11406,11 @@ export interface components {
              * @description Average 5-day move minus SPY's over the same days, points
              */
             avg_vs_spy_5d?: number | null;
+            /**
+             * By Condition
+             * @description The record split by market condition at the close before each pick; null when SPY history is unavailable
+             */
+            by_condition?: components["schemas"]["SetupConditionRow"][] | null;
             /**
              * Dip 4 Rate
              * @description % of matured picks whose low went 4% or more under entry within 5 days
@@ -19379,6 +19487,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketCondition"];
+                };
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    market_sectors_v1_market_sectors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectorStrength"];
                 };
             };
             /** @description Invalid request fields */

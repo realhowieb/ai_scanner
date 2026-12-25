@@ -72,7 +72,8 @@ describe("Market Brief", () => {
     expect(screen.getByText("The 7-day earnings calendar is part of Pro")).toBeInTheDocument();
     // No Pro calls on Free; the locked earnings card asks only for its free preview (fetched after it mounts,
     // so wait for it: on a slow runner the check could run before the preview request went out).
-    await waitFor(() => expect(urls().map((u) => u.pathname)).toEqual(["/api/hsf/v1/brief", "/api/hsf/v1/previews/earnings"]));
+    // The public sector-strength ranking (context under the sector heat map) loads too.
+    await waitFor(() => expect(urls().map((u) => u.pathname).sort()).toEqual(["/api/hsf/v1/brief", "/api/hsf/v1/previews/earnings", "/api/public/v1/market/sectors"]));
     expect(screen.queryByRole("region", { name: "AI market narrative" })).not.toBeInTheDocument();
   });
 

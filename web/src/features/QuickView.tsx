@@ -16,6 +16,7 @@ import { useCompanyName } from "@/lib/companyNames";
 import { pct, price, setupLabel } from "@/lib/format";
 
 import { PickupLine } from "./Pickup";
+import { SectorStrengthLine } from "./SectorStrength";
 import { PriceChart } from "./PriceChart";
 import { SaveToWatchlistButton } from "./SaveToWatchlist";
 import { OpenInWebull } from "./OpenInWebull";
@@ -41,7 +42,7 @@ function Body({ row, s, pro, compared }: { row: Row; s: Stock; pro: boolean; com
       {row.primary_setup && <Pill>{setupLabel(row.primary_setup)}</Pill>}
       {row.rank != null && <span className="cap mono">#{row.rank} in the scan</span>}
       <RankMove row={row} compared={compared} />
-      {row.sector && <span className="cap">{row.sector}</span>}
+      {row.sector && <span className="cap">{row.sector}<SectorStrengthLine sector={row.sector} /></span>}
     </div>
     <PickupLine pickup={row.pickup ?? s.pickup} last={row.last} />
     {s.bars.length >= 2

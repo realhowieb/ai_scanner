@@ -76,7 +76,7 @@ describe("landing and pricing", () => {
     serve({ "GET /v1/plans": jsonResponse(PLANS), "POST /v1/events": new Response(null, { status: 202 }) });
     const u = userEvent.setup();
     const { unmount } = render(<Landing />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Find Market Opportunities with AI-Powered Intelligence");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A stock scanner that shows its rules and its record");
     expect(await screen.findByText("$25/mo")).toBeInTheDocument();
     expect(screen.getByText("or $250/yr with yearly billing")).toBeInTheDocument();
     await u.click(screen.getByRole("tab", { name: "Day Trader" }));

@@ -518,6 +518,31 @@ await step("public track record and market explainer load signed out", async () 
     `${verdictText}; ${rows} picks listed${overflow ? "; page scrolls sideways on a phone" : ""}`);
 });
 
+await step("Setup record splits by market condition; landing page states rules and record", async () => {
+  // /results setup table gets an "By market condition" view when the record has the split; the
+  // signed-out landing headline no longer says AI-Powered.
+  const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ap = await anon.newPage();
+  await ap.goto(`${BASE}/results`);
+  await ap.getByRole("heading", { level: 1, name: "Every top pick, and how it did" }).waitFor();
+  const toggle = ap.getByRole("button", { name: "By market condition" });
+  const hasToggle = await toggle.count();
+  let cells = 0;
+  if (hasToggle) {
+    await toggle.click();
+    await ap.getByTestId("setup-record-by-condition").waitFor({ timeout: 10_000 });
+    cells = await ap.locator("[data-testid='setup-record-by-condition'] tbody td").count();
+    await shot(ap, "journey-results-setups-by-condition");
+  }
+  const setupCard = await ap.getByRole("heading", { name: "How each setup has done" }).count();
+  await ap.goto(`${BASE}/stock-scanner`);
+  const h1 = ((await ap.getByRole("heading", { level: 1 }).first().textContent()) ?? "").trim();
+  await anon.close();
+  check("Setup record splits by market condition; landing page states rules and record",
+    (!setupCard || hasToggle > 0) && (!hasToggle || cells > 0) && !/AI-Powered/.test(h1) && /rules/.test(h1),
+    `setup card ${setupCard}, toggle ${hasToggle}, ${cells} cells; headline "${h1}"`);
+});
+
 await step("sign-up form is short and keeps a plan picked on Pricing", async () => {
   const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const ap = await anon.newPage();
