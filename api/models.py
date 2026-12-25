@@ -248,6 +248,117 @@ class SectorStrength(BaseModel):
     sectors: List[SectorStrengthRow] = []
 
 
+class TickerSetupCheck(BaseModel):
+    id: str
+    name: str
+    summary: str
+    matched: bool
+    passed: int = Field(description="Rules that passed")
+    total: int
+    rules: List[SetupRuleCheck] = []
+
+
+class TickerSetupName(BaseModel):
+    id: str
+    name: str
+
+
+class TickerSetupRecord(BaseModel):
+    id: str
+    name: str
+    summary: str
+    picks: int
+    matured: int
+    enough_data: bool
+    avg_return_5d: Optional[float] = None
+    avg_vs_spy_5d: Optional[float] = None
+    up_rate: Optional[float] = None
+    hit_rate: Optional[float] = None
+    worst_5pct: Optional[float] = None
+    dip_median: Optional[float] = None
+    first_day: Optional[str] = None
+
+
+class TickerPastSetup(BaseModel):
+    day: Optional[str] = None
+    setup: str
+    setup_name: str
+    price: Optional[float] = Field(default=None, description="Price at the scan that first saw it that day")
+    matured: bool = Field(description="Its 5 trading days are over")
+    return_5d: Optional[float] = None
+    vs_spy_5d: Optional[float] = None
+    dip_5d: Optional[float] = Field(default=None, description="Deepest low within the 5 days, % from the entry")
+
+
+class TickerOwnSummary(BaseModel):
+    picks: int = 0
+    matured: int = 0
+    up: int = 0
+    avg_return_5d: Optional[float] = None
+    first_day: Optional[str] = None
+    last_day: Optional[str] = None
+
+
+class TickerCondition(BaseModel):
+    available: bool
+    condition: Optional[str] = None
+    label: Optional[str] = None
+
+
+class TickerSectorStrength(BaseModel):
+    etf: str
+    label: str
+    vs_spy_20d: float
+    rank: int
+    count: Optional[int] = None
+
+
+class TickerRelated(BaseModel):
+    sector: List[str] = Field(default=[], description="Other stocks in its sector with setup history")
+    setup: List[str] = Field(default=[], description="Other stocks matching its first setup in the latest scan")
+
+
+class PublicTickerPage(BaseModel):
+    ticker: str
+    name: Optional[str] = None
+    sector: Optional[str] = None
+    industry: Optional[str] = None
+    market_cap: Optional[float] = None
+    size: Optional[str] = None
+    price: Optional[float] = None
+    change_pct: Optional[float] = None
+    price_from_scan: bool = False
+    scan_at: Optional[str] = None
+    in_latest_scan: bool
+    rules_version: str
+    checks: List[TickerSetupCheck] = Field(default=[], description="All six setups checked on its latest scan row, matched first")
+    matched: List[TickerSetupName] = []
+    records: List[TickerSetupRecord] = Field(default=[], description="Each matched setup's record across all stocks")
+    past: List[TickerPastSetup] = Field(default=[], description="Its own past setup sightings, newest first, losers included")
+    own: TickerOwnSummary
+    condition: TickerCondition
+    sector_strength: Optional[TickerSectorStrength] = None
+    next_earnings: Optional[str] = None
+    related: TickerRelated
+    indexable: bool = Field(description="Has setup history or a row in the latest scan; otherwise the page is noindex")
+    generated_at: Optional[str] = None
+
+
+class TickerIndexRow(BaseModel):
+    ticker: str
+    picks: int
+    last_day: Optional[str] = None
+    sector: Optional[str] = None
+    today: List[str] = Field(default=[], description="Setup ids it matches in the latest scan")
+
+
+class PublicTickerIndex(BaseModel):
+    scan_at: Optional[str] = None
+    count: int
+    tickers: List[TickerIndexRow] = []
+    generated_at: Optional[str] = None
+
+
 class SetupRecord(BaseModel):
     rules_version: str
     min_picks: int

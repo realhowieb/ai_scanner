@@ -4,14 +4,19 @@ vi.mock("@/server/publicRecap", () => ({
   loadRecapIndex: async () => ({ latest: null, weeks: [{ week: "2026-W44", start: "2026-10-26", end: "2026-10-30" }] }),
 }));
 
+vi.mock("@/server/publicTicker", () => ({
+  loadTickerIndex: async () => ({ count: 1, tickers: [{ ticker: "NVDA", picks: 4, sector: "Technology", today: [] }] }),
+}));
+
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { PRIVATE_PATHS, PUBLIC_PAGES, publicMetadata, siteOrigin } from "@/lib/seo";
 
 describe("search metadata", () => {
-  it("lists only public pages in the sitemap, plus each published weekly recap", async () => {
+  it("lists only public pages in the sitemap, plus each published weekly recap and ticker page", async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toEqual([...PUBLIC_PAGES.map((p) => `${siteOrigin()}${p === "/" ? "" : p}`), `${siteOrigin()}/weekly/2026-W44`]);
+    expect(urls).toEqual([...PUBLIC_PAGES.map((p) => `${siteOrigin()}${p === "/" ? "" : p}`), `${siteOrigin()}/weekly/2026-W44`,
+      `${siteOrigin()}/ticker/NVDA`]);
     for (const u of urls) {
       expect(PRIVATE_PATHS.some((p) => new URL(u).pathname.startsWith(p))).toBe(false);
     }

@@ -3208,6 +3208,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tickers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stocks with a public ticker page: setup history or in the latest scan (public)
+         * @description Every stock that has matched a named setup since the record began, or has a row in
+         *     the latest scan, most sightings first, with its sector and today's matched setups.
+         *     The website's /ticker index and sitemap are built from it. Cached 30 minutes.
+         */
+        get: operations["public_tickers_v1_public_tickers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/tickers/{ticker}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A stock's public ticker page: setup check, setup record, its past setups (public)
+         * @description The six named setups checked against the stock's row in the latest scan (each rule
+         *     with its number), each matched setup's record across all stocks, the stock's own past
+         *     sightings with 5-day results (losers included), market condition, sector strength and
+         *     next earnings. Never the HSF Score, reasons, risks or trade plan. Cached 15 minutes.
+         */
+        get: operations["public_ticker_v1_public_tickers__ticker__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/top-setups": {
         parameters: {
             query?: never;
@@ -9934,6 +9979,86 @@ export interface components {
             /** Ticker */
             ticker: string;
         };
+        /** PublicTickerIndex */
+        PublicTickerIndex: {
+            /** Count */
+            count: number;
+            /** Generated At */
+            generated_at?: string | null;
+            /** Scan At */
+            scan_at?: string | null;
+            /**
+             * Tickers
+             * @default []
+             */
+            tickers: components["schemas"]["TickerIndexRow"][];
+        };
+        /** PublicTickerPage */
+        PublicTickerPage: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /**
+             * Checks
+             * @description All six setups checked on its latest scan row, matched first
+             * @default []
+             */
+            checks: components["schemas"]["TickerSetupCheck"][];
+            condition: components["schemas"]["TickerCondition"];
+            /** Generated At */
+            generated_at?: string | null;
+            /** In Latest Scan */
+            in_latest_scan: boolean;
+            /**
+             * Indexable
+             * @description Has setup history or a row in the latest scan; otherwise the page is noindex
+             */
+            indexable: boolean;
+            /** Industry */
+            industry?: string | null;
+            /** Market Cap */
+            market_cap?: number | null;
+            /**
+             * Matched
+             * @default []
+             */
+            matched: components["schemas"]["TickerSetupName"][];
+            /** Name */
+            name?: string | null;
+            /** Next Earnings */
+            next_earnings?: string | null;
+            own: components["schemas"]["TickerOwnSummary"];
+            /**
+             * Past
+             * @description Its own past setup sightings, newest first, losers included
+             * @default []
+             */
+            past: components["schemas"]["TickerPastSetup"][];
+            /** Price */
+            price?: number | null;
+            /**
+             * Price From Scan
+             * @default false
+             */
+            price_from_scan: boolean;
+            /**
+             * Records
+             * @description Each matched setup's record across all stocks
+             * @default []
+             */
+            records: components["schemas"]["TickerSetupRecord"][];
+            related: components["schemas"]["TickerRelated"];
+            /** Rules Version */
+            rules_version: string;
+            /** Scan At */
+            scan_at?: string | null;
+            /** Sector */
+            sector?: string | null;
+            sector_strength?: components["schemas"]["TickerSectorStrength"] | null;
+            /** Size */
+            size?: string | null;
+            /** Ticker */
+            ticker: string;
+        };
         /** PublicTopSetup */
         PublicTopSetup: {
             /** Change Pct */
@@ -12015,6 +12140,171 @@ export interface components {
              * @description https://t.me/<bot>?start=<one-time code>
              */
             url: string;
+        };
+        /** TickerCondition */
+        TickerCondition: {
+            /** Available */
+            available: boolean;
+            /** Condition */
+            condition?: string | null;
+            /** Label */
+            label?: string | null;
+        };
+        /** TickerIndexRow */
+        TickerIndexRow: {
+            /** Last Day */
+            last_day?: string | null;
+            /** Picks */
+            picks: number;
+            /** Sector */
+            sector?: string | null;
+            /** Ticker */
+            ticker: string;
+            /**
+             * Today
+             * @description Setup ids it matches in the latest scan
+             * @default []
+             */
+            today: string[];
+        };
+        /** TickerOwnSummary */
+        TickerOwnSummary: {
+            /** Avg Return 5D */
+            avg_return_5d?: number | null;
+            /** First Day */
+            first_day?: string | null;
+            /** Last Day */
+            last_day?: string | null;
+            /**
+             * Matured
+             * @default 0
+             */
+            matured: number;
+            /**
+             * Picks
+             * @default 0
+             */
+            picks: number;
+            /**
+             * Up
+             * @default 0
+             */
+            up: number;
+        };
+        /** TickerPastSetup */
+        TickerPastSetup: {
+            /** Day */
+            day?: string | null;
+            /**
+             * Dip 5D
+             * @description Deepest low within the 5 days, % from the entry
+             */
+            dip_5d?: number | null;
+            /**
+             * Matured
+             * @description Its 5 trading days are over
+             */
+            matured: boolean;
+            /**
+             * Price
+             * @description Price at the scan that first saw it that day
+             */
+            price?: number | null;
+            /** Return 5D */
+            return_5d?: number | null;
+            /** Setup */
+            setup: string;
+            /** Setup Name */
+            setup_name: string;
+            /** Vs Spy 5D */
+            vs_spy_5d?: number | null;
+        };
+        /** TickerRelated */
+        TickerRelated: {
+            /**
+             * Sector
+             * @description Other stocks in its sector with setup history
+             * @default []
+             */
+            sector: string[];
+            /**
+             * Setup
+             * @description Other stocks matching its first setup in the latest scan
+             * @default []
+             */
+            setup: string[];
+        };
+        /** TickerSectorStrength */
+        TickerSectorStrength: {
+            /** Count */
+            count?: number | null;
+            /** Etf */
+            etf: string;
+            /** Label */
+            label: string;
+            /** Rank */
+            rank: number;
+            /** Vs Spy 20D */
+            vs_spy_20d: number;
+        };
+        /** TickerSetupCheck */
+        TickerSetupCheck: {
+            /** Id */
+            id: string;
+            /** Matched */
+            matched: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Passed
+             * @description Rules that passed
+             */
+            passed: number;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: components["schemas"]["SetupRuleCheck"][];
+            /** Summary */
+            summary: string;
+            /** Total */
+            total: number;
+        };
+        /** TickerSetupName */
+        TickerSetupName: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TickerSetupRecord */
+        TickerSetupRecord: {
+            /** Avg Return 5D */
+            avg_return_5d?: number | null;
+            /** Avg Vs Spy 5D */
+            avg_vs_spy_5d?: number | null;
+            /** Dip Median */
+            dip_median?: number | null;
+            /** Enough Data */
+            enough_data: boolean;
+            /** First Day */
+            first_day?: string | null;
+            /** Hit Rate */
+            hit_rate?: number | null;
+            /** Id */
+            id: string;
+            /** Matured */
+            matured: number;
+            /** Name */
+            name: string;
+            /** Picks */
+            picks: number;
+            /** Summary */
+            summary: string;
+            /** Up Rate */
+            up_rate?: number | null;
+            /** Worst 5Pct */
+            worst_5pct?: number | null;
         };
         /** TickersBody */
         TickersBody: {
@@ -22135,6 +22425,101 @@ export interface operations {
             };
             /** @description Too many attempts */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_tickers_v1_public_tickers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTickerIndex"];
+                };
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Index unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_ticker_v1_public_tickers__ticker__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTickerPage"];
+                };
+            };
+            /** @description Not a listed US stock */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Page unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

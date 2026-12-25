@@ -48,6 +48,7 @@ LIMITS: Dict[str, Tuple[int, int]] = {
     "chat_alerts": (20, 3600),   # per account: connect / test Telegram and Discord
     "telegram_webhook": (600, 60),
     "feedback": (10, 3600),      # per account: "Send feedback" messages
+    "ticker_pages": (600, 600),  # per IP: public ticker pages and their index (crawlers read many)
     "share": (240, 600),         # per IP: signed-out shared stock pages and their preview images  # per IP: updates from Telegram (also checked by secret)
 }
 _MAX_KEYS = 50_000  # bound memory if someone sprays many addresses

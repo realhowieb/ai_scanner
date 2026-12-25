@@ -1241,6 +1241,21 @@ fieldset.chips { border: 0; margin: 0; padding: 0; }
 .share-locked { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; color: var(--text-2); font-size: 14px; }
 .share-locked li::before { content: "🔒"; margin-right: 8px; font-size: 12px; }
 .share-btn { display: inline-flex; align-items: center; gap: 6px; }
+/* Public ticker pages (/ticker, /ticker/{T}) */
+.ticker-main { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
+.ticker-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+.ticker-hero .h1 { margin: 0; }
+.ticker-group { font-size: 14px; font-weight: 600; margin: 8px 0 0; color: var(--text-2); }
+.ticker-name { color: var(--muted); font-weight: 500; font-size: 0.6em; }
+.ticker-quote { text-align: right; }
+.ticker-quote p { margin: 0; }
+.ticker-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ticker-lock { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-style: dashed; }
+.ticker-lock p { margin: 0; }
+@media (max-width: 760px) {
+  .ticker-grid { grid-template-columns: 1fr; }
+  .ticker-quote { text-align: left; }
+}
 .feedback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .feedback-list li { padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .feedback-list li:first-child { border-top: 0; padding-top: 0; }
