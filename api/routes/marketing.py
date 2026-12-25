@@ -163,6 +163,17 @@ def register(app: FastAPI) -> None:
 
         return current()
 
+    @app.get("/v1/market/sectors", response_model=models.SectorStrength,
+             responses={429: {"description": "Too many requests"}},
+             summary="Sector strength: each sector ETF's 20 sessions vs SPY, ranked (public)")
+    def market_sectors(_l: None = Depends(ratelimit.limit("share"))) -> Dict[str, Any]:
+        """Context only: the 11 S&P sector ETFs' last-20-session return minus SPY's, best first.
+        It never changes the HSF Score or the order of results (setups in the strongest sectors
+        did not do better in past scans). available=false when prices can't be loaded."""
+        from api.sector_strength import current as sectors_now
+
+        return json_safe(sectors_now())
+
     @app.get("/v1/admin/marketing", response_model=models.AdminMarketing, responses=_ADMIN, tags=[_TAG],
              openapi_extra=_EXTRA, summary="Where visitors, list sign-ups, accounts and sales come from")
     def admin_marketing(days: int = 30, _a: Dict[str, Any] = Depends(_admin)) -> Dict[str, Any]:

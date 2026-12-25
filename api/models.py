@@ -191,6 +191,18 @@ class NamedSetup(BaseModel):
     rules: List[SetupRuleCheck] = []
 
 
+class SetupConditionRow(BaseModel):
+    condition: Literal["trending_up", "choppy", "risk_off"]
+    label: str
+    picks: int
+    matured: int
+    enough_data: bool = Field(description="At least min_picks matured picks in this condition; below that the numbers are null")
+    avg_return_5d: Optional[float] = None
+    avg_vs_spy_5d: Optional[float] = None
+    up_rate: Optional[float] = None
+    hit_rate: Optional[float] = None
+
+
 class SetupRecordRow(BaseModel):
     id: str
     name: str
@@ -214,6 +226,26 @@ class SetupRecordRow(BaseModel):
     winner_dip_p80: Optional[float] = Field(default=None, description="Among picks up after 5 days, 4 in 5 never dipped further than this, %")
     first_day: Optional[str] = None
     last_day: Optional[str] = None
+    by_condition: Optional[List[SetupConditionRow]] = Field(
+        default=None, description="The record split by market condition at the close before each pick; null when SPY history is unavailable")
+
+
+class SectorStrengthRow(BaseModel):
+    sector: str = Field(description="Sector name as on stock pages (Nasdaq screener)")
+    etf: str = Field(description="SPDR sector ETF used for it")
+    label: str
+    return_20d: float = Field(description="ETF's move over the last 20 sessions, %")
+    vs_spy_20d: float = Field(description="return_20d minus SPY's over the same sessions, points")
+    rank: int = Field(description="1 = strongest of the sectors listed")
+
+
+class SectorStrength(BaseModel):
+    available: bool
+    as_of: Optional[str] = None
+    lookback: int = 20
+    spy_return_20d: Optional[float] = None
+    count: int = 0
+    sectors: List[SectorStrengthRow] = []
 
 
 class SetupRecord(BaseModel):

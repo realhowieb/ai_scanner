@@ -26,14 +26,14 @@ import { HsfMark } from "@/components/HsfMark";
 
 type Plans = Schemas["Plans"];
 
-export const HEADLINE = "Find Market Opportunities with AI-Powered Intelligence";
-export const SUBHEADLINE = "Discover momentum, analyze technical signals, and monitor market activity from one intelligent platform.";
+export const HEADLINE = "A stock scanner that shows its rules and its record";
+export const SUBHEADLINE = "Every pick is a named setup with its rules checked, and every setup's results, losers included, are public.";
 const POSITIONING = "Signal intelligence, not a prediction machine. HSF runs scheduled scans of thousands of tradable U.S. stocks and organizes noteworthy setups so you can focus your research.";
 const SCORE_LINE = "HSF Score (0–100) ranks setups by how strongly the current technical evidence lines up. It is not a probability of profit or a prediction.";
 const DISCLAIMER = "HSF is a market-research and decision-support tool, not financial advice. It does not recommend buying or selling any security.";
 // Each one is a working part of the app today (no roadmap items).
 export const FEATURES: [string, string][] = [
-  ["AI Stock Scanner", "Scheduled scans of thousands of tradable U.S. stocks rank the setups that stand out, each with an HSF Score from 0 to 100."],
+  ["Stock Scanner", "Scheduled scans of thousands of tradable U.S. stocks rank the setups that stand out, each with an HSF Score from 0 to 100."],
   ["Market Intelligence", "The Market Brief shows indexes, breadth, sectors, pre-market movers and the earnings calendar before you look at a single setup."],
   ["Technical Analysis", "Interactive price charts with moving averages, RSI and volume, plus the evidence behind every score: relative volume, gaps, trend and strength against the S&P 500."],
   ["Watchlists", "Save the stocks you follow, see how they move against the S&P 500 and get alerts when a price, score or setup changes."],
@@ -283,7 +283,7 @@ export function Landing() {
       <main id="main" className="pub-main stack">
         <section className="hero hero-with-preview">
           <div className="stack-sm">
-          <p className="eyebrow">HSF AI · Discover opportunities. Understand the signals. Trade with intelligence.</p>
+          <p className="eyebrow">HSF AI · Named setups. Plain rules. A public track record.</p>
           <h1 className="hero-title">{HEADLINE}</h1>
           <p className="hero-text">{SUBHEADLINE}</p>
           <div className="row-actions">

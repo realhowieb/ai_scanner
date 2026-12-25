@@ -22,6 +22,7 @@ import { useApi } from "@/hooks/useApi";
 import { etTime, pct, price, probPct, shortDate } from "@/lib/format";
 import { useSession } from "@/session/SessionProvider";
 import { LockedPreview } from "@/features/LockedPreview";
+import { SectorStrengthList } from "@/features/SectorStrength";
 
 type Brief = Schemas["Brief"];
 
@@ -199,6 +200,7 @@ function BriefBody({ b }: { b: Brief }) {
             </Card>
             <Card title="Sectors" id="sectors" source="data">
               <SectorHeat sectors={b.sectors} />
+              <SectorStrengthList />
             </Card>
         </div>
         <aside className="brief-right">
