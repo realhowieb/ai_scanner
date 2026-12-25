@@ -16,7 +16,7 @@ import datetime as dt
 import json
 import logging
 import math
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from scan.setups import RULES_VERSION, SETUP_IDS, SETUPS, merge
 
@@ -194,21 +194,51 @@ def _metrics(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-def summarize(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
-    """Per-setup metrics over sightings rows (see module docstring)."""
+_HIDDEN = ("hit_rate", "avg_return_5d", "median_return_5d", "avg_vs_spy_5d", "up_rate",
+           "worst_5pct", "worst", "dip_median", "dip_4_rate", "dip_8_rate", "winner_dip_p80")
+CONDITIONS = (("trending_up", "Trending up"), ("choppy", "Choppy"), ("risk_off", "Risk-off"))
+
+
+def _hide_thin(m: Dict[str, Any]) -> Dict[str, Any]:
+    if not m["enough_data"]:  # too few matured picks: show the count, not the numbers
+        for k in _HIDDEN:
+            m[k] = None
+    return m
+
+
+def _by_condition(rows: List[Dict[str, Any]], condition_of: Callable[[Any], Optional[str]]) -> List[Dict[str, Any]]:
+    """The setup's record split by the market condition at the close before each pick."""
+    groups: Dict[str, List[Dict[str, Any]]] = {k: [] for k, _ in CONDITIONS}
+    for r in rows:
+        try:
+            c = condition_of(r.get("entry_day"))
+        except Exception:  # noqa: BLE001
+            c = None
+        if c in groups:
+            groups[c].append(r)
+    out = []
+    for key, label in CONDITIONS:
+        m = _hide_thin(_metrics(groups[key]))
+        out.append({"condition": key, "label": label,
+                    **{k: m[k] for k in ("picks", "matured", "enough_data", "avg_return_5d", "avg_vs_spy_5d",
+                                         "up_rate", "hit_rate")}})
+    return out
+
+
+def summarize(rows: Iterable[Dict[str, Any]],
+              condition_of: Optional[Callable[[Any], Optional[str]]] = None) -> Dict[str, Any]:
+    """Per-setup metrics over sightings rows (see module docstring). With ``condition_of``
+    (day -> market condition key) each setup also gets ``by_condition``."""
     groups: Dict[str, List[Dict[str, Any]]] = {i: [] for i in SETUP_IDS}
     for r in rows or []:
         if r.get("setup") in groups:
             groups[r["setup"]].append(r)
     out = []
     for s in SETUPS:
-        m = _metrics(groups[s["id"]])
-        if not m["enough_data"]:  # too few matured picks: show the count, not the numbers
-            for k in ("hit_rate", "avg_return_5d", "median_return_5d", "avg_vs_spy_5d", "up_rate",
-                      "worst_5pct", "worst", "dip_median", "dip_4_rate", "dip_8_rate", "winner_dip_p80"):
-                m[k] = None
+        m = _hide_thin(_metrics(groups[s["id"]]))
+        extra = {"by_condition": _by_condition(groups[s["id"]], condition_of)} if condition_of else {}
         out.append({"id": s["id"], "name": s["name"], "summary": s["summary"],
-                    "rules": [label for label, _ in s["rules"]], **m})
+                    "rules": [label for label, _ in s["rules"]], **m, **extra})
     out.sort(key=lambda g: (-g["matured"], -g["picks"], SETUP_IDS.index(g["id"])))
     return {"rules_version": RULES_VERSION, "min_picks": MIN_PICKS, "hit_threshold_pct": HIT_MFE * 100,
             "horizon_days": 5, "setups": out}
@@ -229,7 +259,16 @@ def public_setups() -> Dict[str, Any]:
         _CACHE = TTLCache(2, name="setup_record")
 
     def load() -> Dict[str, Any]:
-        out = summarize(fetch_all(RULES_VERSION))
+        condition_of = None
+        try:
+            from api.market_condition import condition_of as lookup
+            from api.market_condition import labels_by_day
+
+            labels = labels_by_day()
+            condition_of = lookup(labels) if labels else None
+        except Exception:  # noqa: BLE001 - the split is extra; the record still loads
+            condition_of = None
+        out = summarize(fetch_all(RULES_VERSION), condition_of)
         out["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
         return out
 

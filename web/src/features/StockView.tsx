@@ -23,6 +23,7 @@ import { stateHorizon } from "@/lib/researchTime";
 
 import { StockIndicatorEvidence } from "./IndicatorEvidence";
 
+import { SectorStrengthLine } from "./SectorStrength";
 import { SnapshotTime } from "./SnapshotTime";
 import { SimilarSetups, SymbolEvidence } from "./OutcomeEvidence";
 import { describeAlert } from "./AlertForm";
@@ -52,7 +53,7 @@ export function CompanyFacts({ facts }: { facts?: Schemas["CompanyFacts"] | null
   return (
     <dl className="company-facts cap" aria-label="Company facts">
       {facts.market_cap != null && <div><dt>Market cap</dt><dd className="mono">${compact(facts.market_cap)}{facts.size ? ` · ${facts.size} cap` : ""}</dd></div>}
-      {facts.sector && <div><dt>Sector</dt><dd>{facts.sector}</dd></div>}
+      {facts.sector && <div><dt>Sector</dt><dd>{facts.sector}<SectorStrengthLine sector={facts.sector} /></dd></div>}
       {facts.industry && <div><dt>Industry</dt><dd>{facts.industry}</dd></div>}
     </dl>
   );

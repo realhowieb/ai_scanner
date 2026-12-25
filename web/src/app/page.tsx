@@ -7,8 +7,8 @@ import { organizationSchema, softwareApplicationSchema, webSiteSchema } from "@/
 
 // app.hsfinest.com's front page for signed-out visitors: Stock Scanner's landing page. hsfinest.com's
 // "/" is the HS Finest home page (app/hs-finest), and this page's canonical home is /stock-scanner.
-export const metadata: Metadata = publicMetadata("/stock-scanner", "HSF AI: Find Market Opportunities with AI-Powered Intelligence",
-  "Discover momentum, analyze technical signals and monitor market activity. HSF AI scans thousands of U.S. stocks and explains the evidence behind every setup. Free Starter plan.");
+export const metadata: Metadata = publicMetadata("/stock-scanner", "HSF AI: A Stock Scanner That Shows Its Rules and Its Record",
+  "HSF AI scans thousands of U.S. stocks for named setups with plain rules you can check, and publishes every setup's results, losers included. Free Starter plan.");
 
 // Signed-in visitors never see this: the proxy sends "/" to /today for them.
 export default function Home() {

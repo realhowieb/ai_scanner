@@ -18953,6 +18953,102 @@
     "title": "SectorCount",
     "type": "object"
    },
+   "SectorStrength": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "count": {
+      "default": 0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "lookback": {
+      "default": 20,
+      "title": "Lookback",
+      "type": "integer"
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectorStrengthRow"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "spy_return_20d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spy Return 20D"
+     }
+    },
+    "required": [
+     "available"
+    ],
+    "title": "SectorStrength",
+    "type": "object"
+   },
+   "SectorStrengthRow": {
+    "properties": {
+     "etf": {
+      "description": "SPDR sector ETF used for it",
+      "title": "Etf",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "rank": {
+      "description": "1 = strongest of the sectors listed",
+      "title": "Rank",
+      "type": "integer"
+     },
+     "return_20d": {
+      "description": "ETF's move over the last 20 sessions, %",
+      "title": "Return 20D",
+      "type": "number"
+     },
+     "sector": {
+      "description": "Sector name as on stock pages (Nasdaq screener)",
+      "title": "Sector",
+      "type": "string"
+     },
+     "vs_spy_20d": {
+      "description": "return_20d minus SPY's over the same sessions, points",
+      "title": "Vs Spy 20D",
+      "type": "number"
+     }
+    },
+    "required": [
+     "sector",
+     "etf",
+     "label",
+     "return_20d",
+     "vs_spy_20d",
+     "rank"
+    ],
+    "title": "SectorStrengthRow",
+    "type": "object"
+   },
    "SessionCard": {
     "description": "Before the open (shown 8:35-10:30 ET) / After the close. Pro+; below Pro `locked`\nis true and `movers` empty.",
     "properties": {
@@ -19109,6 +19205,89 @@
     "title": "Setup",
     "type": "object"
    },
+   "SetupConditionRow": {
+    "properties": {
+     "avg_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Return 5D"
+     },
+     "avg_vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Vs Spy 5D"
+     },
+     "condition": {
+      "enum": [
+       "trending_up",
+       "choppy",
+       "risk_off"
+      ],
+      "title": "Condition",
+      "type": "string"
+     },
+     "enough_data": {
+      "description": "At least min_picks matured picks in this condition; below that the numbers are null",
+      "title": "Enough Data",
+      "type": "boolean"
+     },
+     "hit_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hit Rate"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "up_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Up Rate"
+     }
+    },
+    "required": [
+     "condition",
+     "label",
+     "picks",
+     "matured",
+     "enough_data"
+    ],
+    "title": "SetupConditionRow",
+    "type": "object"
+   },
    "SetupMix": {
     "properties": {
      "rows": {
@@ -19262,6 +19441,21 @@
       ],
       "description": "Average 5-day move minus SPY's over the same days, points",
       "title": "Avg Vs Spy 5D"
+     },
+     "by_condition": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/SetupConditionRow"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The record split by market condition at the close before each pick; null when SPY history is unavailable",
+      "title": "By Condition"
      },
      "dip_4_rate": {
       "anyOf": [
@@ -30664,6 +30858,38 @@
      }
     },
     "summary": "Market condition: Trending up, Choppy or Risk-off (public)"
+   }
+  },
+  "/v1/market/sectors": {
+   "get": {
+    "description": "Context only: the 11 S&P sector ETFs' last-20-session return minus SPY's, best first.\nIt never changes the HSF Score or the order of results (setups in the strongest sectors\ndid not do better in past scans). available=false when prices can't be loaded.",
+    "operationId": "market_sectors_v1_market_sectors_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SectorStrength"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     }
+    },
+    "summary": "Sector strength: each sector ETF's 20 sessions vs SPY, ranked (public)"
    }
   },
   "/v1/market/tape": {
