@@ -1241,6 +1241,14 @@ fieldset.chips { border: 0; margin: 0; padding: 0; }
 .share-locked { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; color: var(--text-2); font-size: 14px; }
 .share-locked li::before { content: "🔒"; margin-right: 8px; font-size: 12px; }
 .share-btn { display: inline-flex; align-items: center; gap: 6px; }
+/* Public daily market pages (/market, /market/{day}) */
+.market-day-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.market-day-tiles .tile p { margin: 0 0 4px; }
+.market-day-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.market-day-sum { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; }
+@media (max-width: 760px) {
+  .market-day-tiles, .market-day-grid { grid-template-columns: 1fr; }
+}
 /* Public ticker pages (/ticker, /ticker/{T}) */
 .ticker-main { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
 .ticker-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
