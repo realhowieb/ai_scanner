@@ -1,11 +1,12 @@
 """Weekly social posts, written by HSF and sent to Buffer as drafts for an admin to approve.
 
-Six posts a week, each to every Buffer channel (Instagram, Threads, LinkedIn, ...):
+Seven posts a week, each to every Buffer channel (Instagram, Threads, LinkedIn, ...):
 
     earnings   Mon 8:30am ET   the week's biggest reporters (api/earnings_week)
     spotlight  Tue noon ET     one of SPOTLIGHT_POSTS (a feature), in turn by week
     product    Wed noon ET     one of PRODUCT_POSTS, in turn by week
     explainer  Thu noon ET     one of EXPLAINER_POSTS (a term or idea), in turn by week
+    record     Fri 9am ET      how every named setup did, two weeks back, losers included (compose_record)
     founding   Fri noon ET     Founding 100 seats left (skipped when closed or sold out)
     recap      Sat 10am ET     the top 3 from the public weekly recap (api/public_recap)
 
@@ -19,6 +20,9 @@ post (GET /v1/public/social/<kind>/<week>).
 Drafts only: nothing publishes until someone approves it in Buffer. Text is checked for
 performance claims (returns, wins, "beat", percentages) before anything is sent; the
 forward test found no proven edge, so posts say what HSF ranked or shows, never how it did.
+The one exception is the Friday record post: it reports results, so it may show numbers, but
+only for every setup at once (best and worst stock of each), with RECORD_DISCLAIMER, and
+never with promotional words (_RECORD_BANNED).
 
 Env:
     BUFFER_API_KEY              personal key from publish.buffer.com/settings/api (none: nothing sent)
@@ -39,12 +43,17 @@ log = logging.getLogger("hsf.social_posts")
 
 UTC = dt.timezone.utc
 BUFFER_API = "https://api.buffer.com"
-KINDS = ("earnings", "spotlight", "product", "explainer", "founding", "recap")
+KINDS = ("earnings", "spotlight", "product", "explainer", "record", "founding", "recap")
 # kind -> (weekday, hour, minute) of the post, ET
 POST_AT = {"earnings": (0, 8, 30), "spotlight": (1, 12, 0), "product": (2, 12, 0), "explainer": (3, 12, 0),
-           "founding": (4, 12, 0), "recap": (5, 10, 0)}
+           "record": (4, 9, 0), "founding": (4, 12, 0), "recap": (5, 10, 0)}
 # First week a kind is sent automatically (earlier weeks were written by hand in Buffer).
-START_WEEK = {"spotlight": "2026-W48", "explainer": "2026-W47"}
+START_WEEK = {"spotlight": "2026-W48", "explainer": "2026-W47", "record": "2026-W53"}
+# The record post covers setups flagged this many weeks before its own week: a pick's 5-day
+# result is scored about 8 calendar days after it (db.setup_observations.list_pending).
+RECORD_LAG_WEEKS = 2
+RECORD_DISCLAIMER = "Past results, not a forecast."
+THREADS_MAX = 500  # Threads rejects longer posts
 MAX_ATTEMPTS = 3
 PREVIEW_TTL_S = 600
 LEAD = dt.timedelta(hours=2)  # automatic drafts stop this long before the post time
@@ -52,7 +61,8 @@ NAMES_PER_DAY = 3
 UTM_SOURCE = {"threads": "threads", "linkedin": "linkedin", "instagram": "instagram", "twitter": "x", "x": "x",
               "bluesky": "bluesky", "facebook": "facebook", "mastodon": "mastodon"}
 TOPIC = {"earnings": "Earnings"}
-HASHTAGS = {"earnings": "#earnings #stocks #stockmarket #investing"}
+HASHTAGS = {"earnings": "#earnings #stocks #stockmarket #investing",
+            "record": "#stocks #stockmarket #trading #tradingsetups"}
 DEFAULT_HASHTAGS = "#stocks #stockmarket #investing #trading"
 
 PRODUCT_POSTS = (
@@ -163,6 +173,13 @@ EXPLAINER_POSTS = (
 # Performance claims never go out (see the module docstring).
 _CLAIMS = re.compile(r"\b(win|wins|winning|winners?|beat|beats|beating|guarantee\w*|profit\w*|returns?|"
                      r"outperform\w*|gains?|gained|crush\w*|moon\w*|10x|100x)\b|\d\s*%", re.I)
+# The record post may say "beat SPY" and show percentages, never these.
+_RECORD_BANNED = re.compile(r"\b(win|wins|winning|winners?|guarantee\w*|profit\w*|outperform\w*|crush\w*|"
+                            r"moon\w*|10x|100x|proven|edge)\b", re.I)
+
+
+class NotReady(RuntimeError):
+    """The post's data isn't complete yet; api/ops_jobs releases its claim and tries again."""
 
 
 def enabled() -> bool:
@@ -220,8 +237,14 @@ def due(kind: str, now: dt.datetime) -> Optional[str]:
     return week if start.astimezone(UTC) <= now < (at - LEAD).astimezone(UTC) else None
 
 
-def check_claims(text: str) -> None:
-    hit = _CLAIMS.search(re.sub(r"\$[A-Za-z.]+", "", text or ""))  # tickers like $BEAT aren't claims
+def check_claims(text: str, kind: Optional[str] = None) -> None:
+    plain = re.sub(r"\$[A-Za-z.]+", "", text or "")  # tickers like $BEAT aren't claims
+    if kind == "record":
+        if RECORD_DISCLAIMER not in plain:
+            raise ValueError("record post without its disclaimer")
+        hit = _RECORD_BANNED.search(plain)
+    else:
+        hit = _CLAIMS.search(plain)
     if hit:
         raise ValueError(f"performance claim: {hit.group(0)!r}")
 
@@ -282,6 +305,92 @@ def compose_explainer(week: str) -> Dict[str, Any]:
     return _rotating("explainer", week, EXPLAINER_POSTS, "How it works")
 
 
+def _signed(v: float) -> str:
+    return f"{v:+.1f}%" if round(v, 1) else "0.0%"
+
+
+def record_days(week: str) -> tuple:
+    """The Monday and Friday of the week a record post covers."""
+    from api.public_recap import week_monday
+
+    mon = week_monday(week) - dt.timedelta(weeks=RECORD_LAG_WEEKS)
+    return mon, mon + dt.timedelta(days=4)
+
+
+def compose_record(week: str, rows: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    """How every named setup did over 5 trading days, for the stocks flagged in the week
+    RECORD_LAG_WEEKS back: picks, average move vs SPY, how many beat SPY, best and worst
+    stock. Every setup with a scored pick is listed. Raises NotReady while any of that week's
+    picks still waits for its score, so the post never goes out half counted."""
+    from scan.setups import RULES_VERSION, SETUPS
+
+    start, end = record_days(week)
+    if rows is None:
+        from db.setup_observations import fetch_range
+
+        rows = fetch_range(RULES_VERSION, start, end)
+    if not rows:
+        return None
+    if any(r.get("outcome_computed_at") is None for r in rows):
+        raise NotReady(f"{_range(start, end)} picks aren't all scored yet")
+
+    def num(v: Any) -> Optional[float]:
+        try:
+            return None if v is None else float(v) * 100
+        except (TypeError, ValueError):
+            return None
+
+    scored = [r for r in rows if num(r.get("return_5d")) is not None and num(r.get("benchmark_return_5d")) is not None]
+    groups = []
+    for s in SETUPS:
+        picks = sorted(((str(r["ticker"]).upper(), num(r["return_5d"]), num(r["return_5d"]) - num(r["benchmark_return_5d"]))
+                        for r in scored if r.get("setup") == s["id"]), key=lambda p: (-p[1], p[0]))
+        if not picks:
+            continue
+        groups.append({"id": s["id"], "name": s["name"], "picks": len(picks),
+                       "beat": sum(1 for p in picks if p[2] > 0),
+                       "vs_spy": round(sum(p[2] for p in picks) / len(picks), 2),
+                       "best": {"ticker": picks[0][0], "move": round(picks[0][1], 1)},
+                       "worst": {"ticker": picks[-1][0], "move": round(picks[-1][1], 1)}})
+    if not groups:
+        return None
+    groups.sort(key=lambda g: (-g["vs_spy"], g["name"]))
+    total = sum(g["picks"] for g in groups)
+    beat = sum(g["beat"] for g in groups)
+    after = sum(1 for r in scored if r.get("recomputed"))
+    if after == total:
+        how = "Rules run after the fact on saved scans."
+    elif after:
+        how = f"{after} of {total} picks found by running the rules after the fact on saved scans."
+    else:
+        how = ""
+    span = _range(start, end)
+
+    def line(g: Dict[str, Any], first: bool) -> str:
+        if g["picks"] == 1:
+            return f"{g['name']}: 1 pick, ${g['best']['ticker']} {_signed(g['vs_spy'])} vs SPY"
+        avg = _signed(g["vs_spy"]) + (" vs SPY on average" if first else "")
+        return (f"{g['name']}: {g['picks']} picks, {avg}, {g['beat']} beat SPY. "
+                f"Best ${g['best']['ticker']} {_signed(g['best']['move'])}, "
+                f"worst ${g['worst']['ticker']} {_signed(g['worst']['move'])}")
+
+    tail = f"{total} picks, {beat} beat SPY."
+    foot = " ".join(x for x in (how, RECORD_DISCLAIMER, "Not financial advice.") if x)
+    body = (f"How HSF's setups did, {span}. Every stock flagged that week, 5 trading days later, vs SPY:\n\n"
+            + "\n".join(line(g, i == 0) for i, g in enumerate(groups))
+            + f"\n\n{tail} Every pick, losers included, is on the daily pages.\n{foot}")
+    short = (f"How HSF's setups did, {span} (5 trading days later, average vs SPY):\n\n"
+             + "\n".join(f"{g['name']} {_signed(g['vs_spy'])} ({g['picks']})" for g in groups)
+             + f"\n\n{tail} Losers included, every pick listed.\n"
+             + " ".join(x for x in ("Rules run after the fact." if after else "", RECORD_DISCLAIMER) if x))
+    return {"kind": "record", "week": week, "body": body, "short": short, "cta": "Every pick, day by day",
+            "page": "/market",
+            "image": {"kicker": f"Setup record · {span}", "headline": "How our setups did.",
+                      "sub": "Every pick, 5 trading days later. Losers included.",
+                      "setups": [{k: g[k] for k in ("name", "picks", "beat", "vs_spy", "best", "worst")} for g in groups],
+                      "total": {"picks": total, "beat": beat}, "note": " ".join(x for x in (how, RECORD_DISCLAIMER) if x)}}
+
+
 def compose_founding(week: str, status: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     if status is None:
         from api.founding import public_status
@@ -333,6 +442,8 @@ def compose(kind: str, week: str) -> Optional[Dict[str, Any]]:
         return compose_explainer(week)
     if kind == "founding":
         return compose_founding(week)
+    if kind == "record":
+        return compose_record(week)
     if kind == "recap":
         return compose_recap(week)
     raise ValueError(kind)
@@ -378,17 +489,21 @@ def channel_text(post: Dict[str, Any], service: str) -> str:
         tags = HASHTAGS.get(post["kind"], DEFAULT_HASHTAGS)
         return f"{post['body']}\n\n{post['cta']}: link in bio.\n\n{tags}"
     link = tagged(post["page"], UTM_SOURCE.get(service, service or "social"), post["kind"], post["week"])
-    return f"{post['body']}\n\n{post['cta']}:\n{link}"
+    body = post.get("short") if service == "threads" and post.get("short") else post["body"]
+    return f"{body}\n\n{post['cta']}:\n{link}"
 
 
 def preview(kind: str, week: str) -> Optional[Dict[str, Any]]:
-    post = post_for(kind, week)
+    try:
+        post = post_for(kind, week)
+    except NotReady:
+        return None
     if not post:
         return None
     texts = {s: channel_text(post, s) for s in ("threads", "linkedin", "instagram")}
     try:
         for t in texts.values():
-            check_claims(t)
+            check_claims(t, kind)
         problem = None
     except ValueError as e:
         problem = str(e)
@@ -471,7 +586,7 @@ def send(kind: str, week: str, *, now: Optional[dt.datetime] = None, session=Non
         return {"sent": 0, "skipped": "nothing_to_post"}
     try:
         for s in ("threads", "linkedin", "instagram"):
-            check_claims(channel_text(post, s))
+            check_claims(channel_text(post, s), kind)
     except ValueError as e:
         log.warning(json.dumps({"event": "social_post_refused", "kind": kind, "week": week, "why": str(e)}))
         return {"sent": 0, "skipped": "claim_check", "why": str(e)}

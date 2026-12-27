@@ -257,7 +257,7 @@ def register(app: FastAPI) -> None:
                         headers={"content-disposition": f'attachment; filename="hsf-email-list-{status}.csv"',
                                  "cache-control": "no-store"})
 
-    _KIND = r"^(earnings|spotlight|product|explainer|founding|recap)$"
+    _KIND = r"^(earnings|spotlight|product|explainer|record|founding|recap)$"
 
     @app.get("/v1/public/social/{kind}/{week}", response_model=models.PublicSocialPost,
              responses={404: {"description": "No such post"}}, summary="What a weekly social post's image shows (public)")
@@ -275,7 +275,7 @@ def register(app: FastAPI) -> None:
                 if week != sp.next_week_for(kind, dt.datetime.now(dt.timezone.utc)):
                     raise HTTPException(404, "No such post.")
                 post = sp.post_for(kind, week)
-            except BadWeek:
+            except (BadWeek, sp.NotReady):
                 raise HTTPException(404, "No such post.") from None
         if not post:
             raise HTTPException(404, "No such post.")

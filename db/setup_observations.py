@@ -213,6 +213,28 @@ def fetch_day(rules_version: str, day: dt.date) -> List[Dict[str, Any]]:
         conn.close()
 
 
+def fetch_range(rules_version: str, start: dt.date, end: dt.date) -> List[Dict[str, Any]]:
+    """Every sighting of one rules version from start to end (ET days, inclusive): the
+    Friday setup record post (services/social_posts.compose_record)."""
+    conn = get_neon_conn()
+    if conn is None:
+        return []
+    try:
+        _ensure_schema(conn)
+        cur = conn.cursor()
+        cols = [c for c in COLUMNS]
+        cur.execute(
+            f"SELECT {', '.join(cols)} FROM setup_observations "  # nosec B608 - fixed columns
+            "WHERE rules_version = %s AND entry_day BETWEEN %s AND %s ORDER BY entry_day ASC, setup ASC, ticker ASC",
+            (rules_version, start, end),
+        )
+        rows = [_row(r, cols) for r in cur.fetchall() or []]
+        cur.close()
+        return rows
+    finally:
+        conn.close()
+
+
 def day_counts(rules_version: str) -> List[Dict[str, Any]]:
     """Every ET day with a sighting: {day, picks, matured, live}, oldest first. live counts
     sightings tagged by the scan itself (recomputed = false), not by the backfill."""
