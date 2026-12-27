@@ -49,7 +49,7 @@ Copy rules (finance): describe what the scanner ranked and why; never say a pick
 
 ### Automatic weekly drafts (services/social_posts.py)
 
-With `BUFFER_API_KEY` set on hsf-api-v1 (a personal key from publish.buffer.com/settings/api), HSF writes six posts a week and sends each one to every Buffer channel **as a draft**. Nothing publishes until you approve it in Buffer.
+With `BUFFER_API_KEY` set on hsf-api-v1 (a personal key from publish.buffer.com/settings/api), HSF writes seven posts a week and sends each one to every Buffer channel **as a draft**. Nothing publishes until you approve it in Buffer.
 
 | Post | Goes out (ET) | Drafted from |
 |---|---|---|

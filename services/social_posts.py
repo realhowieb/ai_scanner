@@ -1,6 +1,6 @@
 """Weekly social posts, written by HSF and sent to Buffer as drafts for an admin to approve.
 
-Six posts a week, each to every Buffer channel (Instagram, Threads, LinkedIn, ...):
+Seven posts a week, each to every Buffer channel (Instagram, Threads, LinkedIn, ...):
 
     earnings   Mon 8:30am ET   the week's biggest reporters (api/earnings_week)
     spotlight  Tue noon ET     one of SPOTLIGHT_POSTS (a feature), in turn by week
