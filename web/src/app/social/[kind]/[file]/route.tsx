@@ -6,17 +6,55 @@ import { upstream } from "@/server/upstream";
 
 export const dynamic = "force-dynamic";
 
-const KINDS = new Set(["earnings", "spotlight", "product", "explainer", "founding", "recap"]);
+const KINDS = new Set(["earnings", "spotlight", "product", "explainer", "record", "founding", "recap"]);
 const FILE_RE = /^(\d{4}-W\d{2})\.png$/;
 const W = 1080;
 const H = 1350;
-const C = { bg: "#0b0f14", panel: "#121923", line: "#243042", text: "#e7edf5", dim: "#9aa8ba", accent: "#4cc2ff" };
+const C = { bg: "#0b0f14", panel: "#121923", line: "#243042", text: "#e7edf5", dim: "#9aa8ba", accent: "#4cc2ff", up: "#3ddc97", down: "#ff6b6b" };
 
 type Name = { ticker: string; time?: string | null; name?: string | null; days?: number; setup?: string | null };
+type Move = { ticker: string; move: number };
+type SetupRow = { name: string; picks: number; beat: number; vs_spy: number; best: Move; worst: Move };
 type Img = {
   kicker?: string; headline?: string; sub?: string; points?: string[];
   days?: { day: string; names: Name[] }[]; seats?: { label: string; price: string; left: number; of: number }[]; names?: Name[];
+  setups?: SetupRow[]; total?: { picks: number; beat: number }; note?: string;
 };
+
+const pct = (v: number) => (Math.abs(v) < 0.05 ? "0.0%" : `${v > 0 ? "+" : "\u2212"}${Math.abs(v).toFixed(1)}%`);
+
+function Record({ img }: { img: Img }) {
+  const rows = img.setups ?? [];
+  const tight = rows.length > 5;
+  const pick = (label: string, m: Move) => (
+    <span key={label} style={{ display: "flex" }}>{label}<span style={{ color: C.text, fontWeight: 700, marginLeft: 8 }}>${m.ticker} {pct(m.move)}</span></span>
+  );
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: tight ? 10 : 14 }}>
+      {rows.map((g) => (
+        <div key={g.name} style={{ display: "flex", alignItems: "center", flexShrink: 0, background: C.panel, border: `2px solid ${C.line}`, borderRadius: 20, padding: tight ? "12px 26px" : "18px 26px" }}>
+          <div style={{ display: "flex", flexDirection: "column", width: 350 }}>
+            <span style={{ fontSize: 32, fontWeight: 700, whiteSpace: "nowrap" }}>{g.name}</span>
+            <span style={{ fontSize: 22, color: C.dim }}>{g.picks} pick{g.picks === 1 ? "" : "s"} · {g.beat} beat SPY</span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", width: 180 }}>
+            <span style={{ fontSize: 40, fontWeight: 700, color: g.vs_spy >= 0 ? C.up : C.down }}>{pct(g.vs_spy)}</span>
+            <span style={{ fontSize: 20, color: C.dim }}>avg vs SPY</span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexGrow: 1, fontSize: 24, color: C.dim }}>
+            {g.picks === 1 ? [pick("Only", g.best)] : [pick("Best", g.best), pick("Worst", g.worst)]}
+          </div>
+        </div>
+      ))}
+      {img.total ? (
+        <div style={{ display: "flex", marginTop: 10, fontSize: 30 }}>
+          {img.total.picks} picks in all.<span style={{ fontWeight: 700, margin: "0 8px" }}>{img.total.beat} beat SPY,</span>{img.total.picks - img.total.beat} didn&apos;t.
+        </div>
+      ) : null}
+      {img.note ? <div style={{ display: "flex", fontSize: 22, color: C.dim }}>{img.note}</div> : null}
+    </div>
+  );
+}
 
 function Chip({ n }: { n: Name }) {
   return (
@@ -29,6 +67,7 @@ function Chip({ n }: { n: Name }) {
 
 function Body({ img }: { img: Img }) {
   const box = { display: "flex", alignItems: "center", gap: 28, background: C.panel, border: `2px solid ${C.line}`, borderRadius: 22, padding: "22px 30px" } as const;
+  if (img.setups) return <Record img={img} />;
   if (img.days) return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {img.days.map((d) => (

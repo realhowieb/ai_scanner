@@ -231,7 +231,7 @@ class OpsJobTests(unittest.TestCase):
         social = [c.args for c in run.call_args_list if c.args[0].startswith("social_")]
         self.assertEqual({a[0]: a[1] for a in social},
                          {"social_earnings": None, "social_spotlight": None, "social_product": None, "social_explainer": None,
-                          "social_founding": "2026-W46", "social_recap": None})
+                          "social_record": None, "social_founding": "2026-W46", "social_recap": None})
         with mock.patch.dict("os.environ", {**env, "BUFFER_API_KEY": ""}), mock.patch("api.ops_jobs._run_once") as run:
             ops_jobs.tick(now=now)
         self.assertFalse([c for c in run.call_args_list if c.args[0].startswith("social_")])
@@ -239,3 +239,88 @@ class OpsJobTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _rec(ticker, setup, r5, spy, day="2026-12-14", recomputed=True, scored=True):
+    return {"ticker": ticker, "setup": setup, "entry_day": dt.date.fromisoformat(day), "recomputed": recomputed,
+            "return_5d": r5, "benchmark_return_5d": spy, "outcome_computed_at": "2026-12-24" if scored else None}
+
+
+RECORD_ROWS = [
+    _rec("VKTX", "pullback", 0.239, -0.007), _rec("SLS", "pullback", -0.346, -0.007), _rec("AAA", "pullback", 0.02, -0.007),
+    _rec("ALKS", "coiled", 0.303, 0.006), _rec("TTWO", "coiled", -0.162, 0.006), _rec("BBB", "coiled", -0.05, 0.006),
+    _rec("MARA", "gap_and_go", -0.213, -0.022),
+    _rec("NODATA", "breakout", None, None),  # scored, no bars: left out
+]
+
+
+class RecordPostTests(unittest.TestCase):
+    def setUp(self):
+        from services import social_posts as sp
+
+        self.sp = sp
+        mock.patch("services.social_posts._base_url", return_value="https://app.hsfinest.com").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_covers_two_weeks_back_with_every_setup_and_its_worst(self):
+        sp = self.sp
+        self.assertEqual(sp.record_days("2026-W53"), (dt.date(2026, 12, 14), dt.date(2026, 12, 18)))
+        p = sp.compose_record("2026-W53", rows=RECORD_ROWS)
+        img = p["image"]
+        self.assertEqual(img["kicker"], "Setup record · Dec 14–18")
+        self.assertEqual([g["name"] for g in img["setups"]], ["Coiled near high", "Pullback in uptrend", "Gap and go"])
+        pull = img["setups"][1]
+        self.assertEqual((pull["picks"], pull["beat"]), (3, 2))  # pullback
+        self.assertEqual(pull["best"], {"ticker": "VKTX", "move": 23.9})
+        self.assertEqual(pull["worst"], {"ticker": "SLS", "move": -34.6})
+        self.assertEqual(img["total"], {"picks": 7, "beat": 3})
+        self.assertIn("Coiled near high: 3 picks, +2.4% vs SPY on average, 1 beat SPY. Best $ALKS +30.3%, worst $TTWO -16.2%",
+                      p["body"])
+        self.assertIn("Pullback in uptrend: 3 picks, -2.2%, 2 beat SPY. Best $VKTX +23.9%, worst $SLS -34.6%", p["body"])
+        self.assertIn("Gap and go: 1 pick, $MARA -19.1% vs SPY", p["body"])
+        self.assertIn("Rules run after the fact on saved scans. Past results, not a forecast.", p["body"])
+        self.assertNotIn("NODATA", p["body"])
+        self.assertEqual(p["page"], "/market")
+
+    def test_waits_until_every_pick_is_scored(self):
+        with self.assertRaises(self.sp.NotReady):
+            self.sp.compose_record("2026-W53", rows=RECORD_ROWS + [_rec("LATE", "coiled", None, None, scored=False)])
+        self.assertIsNone(self.sp.compose_record("2026-W53", rows=[]))
+
+    def test_live_picks_drop_the_after_the_fact_label(self):
+        live = [{**r, "recomputed": False} for r in RECORD_ROWS]
+        p = self.sp.compose_record("2026-W53", rows=live)
+        self.assertNotIn("after the fact", p["body"] + p["short"] + p["image"]["note"])
+        mixed = [live[0]] + RECORD_ROWS[1:]
+        self.assertIn("6 of 7 picks found by running the rules after the fact", self.sp.compose_record("2026-W53", rows=mixed)["body"])
+
+    def test_claims_and_lengths(self):
+        sp = self.sp
+        p = sp.compose_record("2026-W53", rows=RECORD_ROWS)
+        texts = {s: sp.channel_text(p, s) for s in ("threads", "linkedin", "instagram")}
+        for t in texts.values():
+            sp.check_claims(t, "record")
+            with self.assertRaises(ValueError):
+                sp.check_claims(t)  # other kinds still can't show numbers
+        self.assertLessEqual(len(texts["threads"]), sp.THREADS_MAX)
+        self.assertIn("Pullback in uptrend -2.2% (3)", texts["threads"])
+        self.assertIn("utm_campaign=record-w53", texts["linkedin"])
+        with self.assertRaises(ValueError):
+            sp.check_claims(texts["linkedin"].replace(sp.RECORD_DISCLAIMER, ""), "record")
+        with self.assertRaises(ValueError):
+            sp.check_claims(texts["linkedin"] + " Another winner!", "record")
+
+    def test_threads_fits_with_all_six_setups(self):
+        from scan.setups import SETUPS
+
+        rows = [_rec(f"T{i}{j}", s["id"], 0.01 * (j - 3), 0.001) for i, s in enumerate(SETUPS) for j in range(40)]
+        p = self.sp.compose_record("2027-W02", rows=rows)
+        self.assertEqual(len(p["image"]["setups"]), len(SETUPS))
+        self.assertLessEqual(len(self.sp.channel_text(p, "threads")), self.sp.THREADS_MAX)
+
+    def test_schedule_friday_9am(self):
+        et = lambda *a: dt.datetime(*a, tzinfo=self.sp._et()).astimezone(UTC)
+        self.assertEqual(self.sp.post_time("record", "2026-W53"), et(2027, 1, 1, 9, 0))
+        self.assertEqual(self.sp.next_week_for("record", et(2026, 12, 27, 3, 0)), "2026-W53")
+        self.assertEqual(self.sp.due("record", et(2026, 12, 31, 18, 0)), "2026-W53")
+        self.assertIsNone(self.sp.due("record", et(2027, 1, 1, 7, 1)))
