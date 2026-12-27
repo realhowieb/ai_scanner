@@ -8,6 +8,10 @@ vi.mock("@/server/publicTicker", () => ({
   loadTickerIndex: async () => ({ count: 1, tickers: [{ ticker: "NVDA", picks: 4, sector: "Technology", today: [] }] }),
 }));
 
+vi.mock("@/server/publicMarketDay", () => ({
+  loadMarketDayIndex: async () => ({ count: 1, days: [{ day: "2026-12-15", picks: 72, matured: 72, live: 0 }] }),
+}));
+
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { PRIVATE_PATHS, PUBLIC_PAGES, publicMetadata, siteOrigin } from "@/lib/seo";
@@ -16,7 +20,7 @@ describe("search metadata", () => {
   it("lists only public pages in the sitemap, plus each published weekly recap and ticker page", async () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toEqual([...PUBLIC_PAGES.map((p) => `${siteOrigin()}${p === "/" ? "" : p}`), `${siteOrigin()}/weekly/2026-W44`,
-      `${siteOrigin()}/ticker/NVDA`]);
+      `${siteOrigin()}/ticker/NVDA`, `${siteOrigin()}/market/2026-12-15`]);
     for (const u of urls) {
       expect(PRIVATE_PATHS.some((p) => new URL(u).pathname.startsWith(p))).toBe(false);
     }

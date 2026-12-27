@@ -185,6 +185,37 @@ def register(app: FastAPI) -> None:
         except Exception:
             raise HTTPException(503, "This page isn't available right now.") from None
 
+    @app.get("/v1/public/market-days", response_model=models.PublicMarketDayIndex,
+             responses={429: {"description": "Too many requests"}, 503: {"description": "Index unavailable"}},
+             summary="Trading days with a public market page (public)")
+    def public_market_days(_l: None = Depends(ratelimit.limit("market_days"))) -> Dict[str, Any]:
+        """Every finished trading day on which a named setup flagged a stock, newest first,
+        with its pick counts. The website's /market index and sitemap use it. Cached 30 minutes."""
+        from api.market_days import index
+
+        try:
+            return json_safe(index())
+        except Exception:
+            raise HTTPException(503, "The market days list isn't available right now.") from None
+
+    @app.get("/v1/public/market-days/{day}", response_model=models.PublicMarketDay,
+             responses={404: {"description": "No page for that day"}, 429: {"description": "Too many requests"},
+                        503: {"description": "Page unavailable"}},
+             summary="One trading day: the setups flagged and how each stock did over 5 days (public)")
+    def public_market_day(day: str = Path(pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                          _l: None = Depends(ratelimit.limit("market_days"))) -> Dict[str, Any]:
+        """Every stock a named setup flagged that day, grouped by setup, with the next 5 trading
+        days (move, vs SPY, deepest dip; losers included), the market condition going in and
+        the index closes. Published after the close. Never the HSF Score. Cached 30 minutes."""
+        from api.market_days import UnknownDay, page
+
+        try:
+            return json_safe(page(day))
+        except UnknownDay:
+            raise HTTPException(404, "There's no market page for that day.") from None
+        except Exception:
+            raise HTTPException(503, "This page isn't available right now.") from None
+
     @app.get("/v1/market/condition", response_model=models.MarketCondition,
              responses={429: {"description": "Too many requests"}},
              summary="Market condition: Trending up, Choppy or Risk-off (public)")

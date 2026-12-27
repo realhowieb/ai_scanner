@@ -3086,6 +3086,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/market-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trading days with a public market page (public)
+         * @description Every finished trading day on which a named setup flagged a stock, newest first,
+         *     with its pick counts. The website's /market index and sitemap use it. Cached 30 minutes.
+         */
+        get: operations["public_market_days_v1_public_market_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/market-days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One trading day: the setups flagged and how each stock did over 5 days (public)
+         * @description Every stock a named setup flagged that day, grouped by setup, with the next 5 trading
+         *     days (move, vs SPY, deepest dip; losers included), the market condition going in and
+         *     the index closes. Published after the close. Never the HSF Score. Cached 30 minutes.
+         */
+        get: operations["public_market_day_v1_public_market_days__day__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/setups": {
         parameters: {
             query?: never;
@@ -7912,6 +7955,82 @@ export interface components {
              */
             why?: string | null;
         };
+        /** MarketDayIndexMove */
+        MarketDayIndexMove: {
+            /** Chg Pct */
+            chg_pct: number;
+            /** Close */
+            close: number;
+            /** Ticker */
+            ticker: string;
+        };
+        /** MarketDayIndexRow */
+        MarketDayIndexRow: {
+            /** Day */
+            day: string;
+            /** Live */
+            live: number;
+            /** Matured */
+            matured: number;
+            /** Picks */
+            picks: number;
+        };
+        /** MarketDayPick */
+        MarketDayPick: {
+            /**
+             * Dip 5D
+             * @description Deepest low within the 5 days, % from the entry
+             */
+            dip_5d?: number | null;
+            /**
+             * Live
+             * @description Tagged by the scan itself, not by running the rules later
+             */
+            live: boolean;
+            /**
+             * Matured
+             * @description Its 5 trading days are over
+             */
+            matured: boolean;
+            /**
+             * Price
+             * @description Price at the scan that first saw it that day
+             */
+            price?: number | null;
+            /** Return 5D */
+            return_5d?: number | null;
+            /** Ticker */
+            ticker: string;
+            /** Vs Spy 5D */
+            vs_spy_5d?: number | null;
+        };
+        /** MarketDaySetup */
+        MarketDaySetup: {
+            /** Avg Return 5D */
+            avg_return_5d?: number | null;
+            /** Avg Vs Spy 5D */
+            avg_vs_spy_5d?: number | null;
+            /** Beat Spy */
+            beat_spy: number;
+            /** Count */
+            count: number;
+            /** Id */
+            id: string;
+            /** Matured */
+            matured: number;
+            /** Name */
+            name: string;
+            /**
+             * Picks
+             * @description Best 5-day move first, unfinished picks last; losers included
+             * @default []
+             */
+            picks: components["schemas"]["MarketDayPick"][];
+            /** Summary */
+            summary: string;
+            /** Up */
+            up: number;
+        };
         /** MarketingCampaign */
         MarketingCampaign: {
             /** Accounts */
@@ -9868,6 +9987,71 @@ export interface components {
             remaining: number;
             /** Tier */
             tier: string;
+        };
+        /** PublicMarketDay */
+        PublicMarketDay: {
+            /**
+             * Backfilled
+             * @description Some picks were found by running the rules over the saved scan later
+             */
+            backfilled: boolean;
+            /** Beat Spy */
+            beat_spy: number;
+            /** @description Market condition going into the day (the previous close) */
+            condition: components["schemas"]["TickerCondition"];
+            /** Day */
+            day: string;
+            /** Generated At */
+            generated_at?: string | null;
+            /**
+             * Indexes
+             * @default []
+             */
+            indexes: components["schemas"]["MarketDayIndexMove"][];
+            /**
+             * Live Since
+             * @description First day setups were tagged live
+             */
+            live_since?: string | null;
+            /** Matured */
+            matured: number;
+            /** Next Day */
+            next_day?: string | null;
+            /** Picks */
+            picks: number;
+            /** Previous Day */
+            previous_day?: string | null;
+            /** Rules Version */
+            rules_version: string;
+            /**
+             * Setups
+             * @default []
+             */
+            setups: components["schemas"]["MarketDaySetup"][];
+            /** Stocks */
+            stocks: number;
+            /** Trailed Spy */
+            trailed_spy: number;
+            /**
+             * Week
+             * @description Its published weekly recap, e.g. 2026-W51
+             */
+            week?: string | null;
+        };
+        /** PublicMarketDayIndex */
+        PublicMarketDayIndex: {
+            /** Count */
+            count: number;
+            /**
+             * Days
+             * @description Newest first
+             * @default []
+             */
+            days: components["schemas"]["MarketDayIndexRow"][];
+            /** Generated At */
+            generated_at?: string | null;
+            /** Live Since */
+            live_since?: string | null;
         };
         /** PublicRecap */
         PublicRecap: {
@@ -22164,6 +22348,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
+            };
+        };
+    };
+    public_market_days_v1_public_market_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicMarketDayIndex"];
+                };
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Index unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_market_day_v1_public_market_days__day__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicMarketDay"];
+                };
+            };
+            /** @description No page for that day */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Page unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
