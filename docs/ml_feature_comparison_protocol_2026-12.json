@@ -2,9 +2,9 @@
   "protocol_id": "hsf-feature-comparison-2026-12-v1",
   "registered": "2026-11-13",
   "question": "On development data, do RSI-14 and/or the SPY/SMA20 regime improve on the six repaired core inputs consistently across weeks?",
-  "status": "PREDECLARED_NOT_RUN",
+  "status": "RUN_2026-12-22",
   "dataset": "A new frozen research dataset with feature_schema_version 2, observations 2026-09-14 to 2026-12-14 (UTC days), frozen on 2026-12-22 once the last 5-day window (Dec 14 entries, closing Dec 21) has matured; the comparison runs and the recipe is locked the same day. Name recorded here when frozen.",
-  "dataset_version": null,
+  "dataset_version": "hsf-ml-2026-12-22-v2",
   "development_start": "2026-09-14",
   "development_end_inclusive": "2026-12-14",
   "reserved_start": "2026-12-23",
@@ -47,5 +47,11 @@
   },
   "selection": "Additions failing the rule are dropped. If RSI+regime passes and a single addition passes, the combination must also pass against the better single addition, otherwise the single addition with the larger mean gain is kept. If nothing passes, the recipe is core_v2.",
   "not_decided_here": "Whether the locked recipe beats production. That is the separate untouched test from 2026-12-23 (hsf-forward-2026-12-23-v1).",
-  "outcome_status": "Rows whose 5-day outcome is permanently unavailable or invalid (e.g. price data that will never exist) are excluded and counted in the report. Any genuinely pending outcome blocks the comparison."
+  "outcome_status": "Rows whose 5-day outcome is permanently unavailable or invalid (e.g. price data that will never exist) are excluded and counted in the report. Any genuinely pending outcome blocks the comparison.",
+  "run": {
+    "freeze_run": 51173111884,
+    "comparison_run": 51173402646,
+    "dataset_fingerprint": "sha256:dfe127d88e2f422b3b4df73364a22ba85ffcdbffaaa13fd9317a93d92750ed2f",
+    "superseded_dataset": "hsf-ml-2026-12-22-v1 (frozen 16:03 UTC before the 8-day outcome job had scored 22 Dec 14 signal-days; refused by the pending-outcome gate, never compared)"
+  }
 }

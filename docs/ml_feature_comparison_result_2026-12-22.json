@@ -1,0 +1,325 @@
+{
+ "mode": "compare",
+ "protocol_id": "hsf-feature-comparison-2026-12-v1",
+ "dataset_version": "hsf-ml-2026-12-22-v2",
+ "fingerprint": "sha256:dfe127d88e2f422b3b4df73364a22ba85ffcdbffaaa13fd9317a93d92750ed2f",
+ "signal_days": 2595,
+ "eligible": 2590,
+ "outcome_counts": {
+  "signal_days": 2595,
+  "matured": 2590,
+  "excluded_unavailable": 5,
+  "excluded_invalid": 0,
+  "pending": 0,
+  "other": 0,
+  "uncertified_or_undefined_label": 0
+ },
+ "mean_weekly_auc": {
+  "core_v2": 0.528,
+  "core_rsi_v2": 0.516,
+  "core_regime_v2": 0.5045,
+  "core_rsi_regime_v2": 0.5103
+ },
+ "check_mean_weekly_auc": {
+  "core_v2": 0.497,
+  "core_rsi_v2": 0.4776,
+  "core_regime_v2": 0.4837,
+  "core_rsi_regime_v2": 0.4767
+ },
+ "main": {
+  "weeks": [
+   {
+    "week": "2026-W46",
+    "status": "ok",
+    "validation_rows": 223,
+    "validation_positives": 22,
+    "training_rows": 1266,
+    "purged": 208,
+    "embargoed": 36,
+    "auc": {
+     "core_v2": 0.40411578471279963,
+     "core_rsi_v2": 0.40411578471279963,
+     "core_regime_v2": 0.40411578471279963,
+     "core_rsi_regime_v2": 0.40411578471279963
+    },
+    "within_day_auc": {
+     "core_v2": 0.41623672675566814,
+     "core_rsi_v2": 0.41623672675566814,
+     "core_regime_v2": 0.41623672675566814,
+     "core_rsi_regime_v2": 0.41623672675566814
+    }
+   },
+   {
+    "week": "2026-W47",
+    "status": "ok",
+    "validation_rows": 214,
+    "validation_positives": 24,
+    "training_rows": 1465,
+    "purged": 223,
+    "embargoed": 45,
+    "auc": {
+     "core_v2": 0.624561403508772,
+     "core_rsi_v2": 0.5703947368421053,
+     "core_regime_v2": 0.6024122807017543,
+     "core_rsi_regime_v2": 0.5896929824561402
+    },
+    "within_day_auc": {
+     "core_v2": 0.6234497100940846,
+     "core_rsi_v2": 0.5436728922665193,
+     "core_regime_v2": 0.5902914132162755,
+     "core_rsi_regime_v2": 0.5625306039841839
+    }
+   },
+   {
+    "week": "2026-W48",
+    "status": "ok",
+    "validation_rows": 163,
+    "validation_positives": 24,
+    "training_rows": 1693,
+    "purged": 214,
+    "embargoed": 40,
+    "auc": {
+     "core_v2": 0.5857314148681055,
+     "core_rsi_v2": 0.5620503597122303,
+     "core_regime_v2": 0.5134892086330936,
+     "core_rsi_regime_v2": 0.5071942446043165
+    },
+    "within_day_auc": {
+     "core_v2": 0.5491584967320262,
+     "core_rsi_v2": 0.5465954715219421,
+     "core_regime_v2": 0.6195681605975724,
+     "core_rsi_regime_v2": 0.5819782913165266
+    }
+   },
+   {
+    "week": "2026-W49",
+    "status": "ok",
+    "validation_rows": 215,
+    "validation_positives": 32,
+    "training_rows": 1861,
+    "purged": 201,
+    "embargoed": 48,
+    "auc": {
+     "core_v2": 0.5117827868852459,
+     "core_rsi_v2": 0.5344945355191256,
+     "core_regime_v2": 0.5239071038251366,
+     "core_rsi_regime_v2": 0.5428620218579234
+    },
+    "within_day_auc": {
+     "core_v2": 0.4886701358315551,
+     "core_rsi_v2": 0.5101422304720656,
+     "core_regime_v2": 0.48212047415445713,
+     "core_rsi_regime_v2": 0.48544825470862457
+    }
+   },
+   {
+    "week": "2026-W50",
+    "status": "ok",
+    "validation_rows": 218,
+    "validation_positives": 37,
+    "training_rows": 2068,
+    "purged": 215,
+    "embargoed": 42,
+    "auc": {
+     "core_v2": 0.4419889502762431,
+     "core_rsi_v2": 0.41839629684933555,
+     "core_regime_v2": 0.40585336717933407,
+     "core_rsi_regime_v2": 0.37180827236075853
+    },
+    "within_day_auc": {
+     "core_v2": 0.46978758880672755,
+     "core_rsi_v2": 0.45163052258746045,
+     "core_regime_v2": 0.41042119762215457,
+     "core_rsi_regime_v2": 0.368874355309762
+    }
+   },
+   {
+    "week": "2026-W51",
+    "status": "ok",
+    "validation_rows": 47,
+    "validation_positives": 15,
+    "training_rows": 2276,
+    "purged": 218,
+    "embargoed": 49,
+    "auc": {
+     "core_v2": 0.6000000000000001,
+     "core_rsi_v2": 0.60625,
+     "core_regime_v2": 0.5770833333333334,
+     "core_rsi_regime_v2": 0.6458333333333333
+    },
+    "within_day_auc": {
+     "core_v2": 0.6000000000000001,
+     "core_rsi_v2": 0.60625,
+     "core_regime_v2": 0.5770833333333334,
+     "core_rsi_regime_v2": 0.6458333333333333
+    }
+   }
+  ]
+ },
+ "check": {
+  "weeks": [
+   {
+    "week": "2026-W46",
+    "status": "training_too_small",
+    "validation_rows": 223,
+    "validation_positives": 22,
+    "training_rows": 0,
+    "purged": 208,
+    "embargoed": 0,
+    "auc": {},
+    "within_day_auc": {}
+   },
+   {
+    "week": "2026-W47",
+    "status": "ok",
+    "validation_rows": 214,
+    "validation_positives": 24,
+    "training_rows": 163,
+    "purged": 223,
+    "embargoed": 45,
+    "auc": {
+     "core_v2": 0.4055921052631579,
+     "core_rsi_v2": 0.37182017543859647,
+     "core_regime_v2": 0.425,
+     "core_rsi_regime_v2": 0.3762061403508772
+    },
+    "within_day_auc": {
+     "core_v2": 0.3591139662146743,
+     "core_rsi_v2": 0.32407921245450744,
+     "core_regime_v2": 0.3770145583678235,
+     "core_rsi_regime_v2": 0.3217377736948941
+    }
+   },
+   {
+    "week": "2026-W48",
+    "status": "ok",
+    "validation_rows": 163,
+    "validation_positives": 24,
+    "training_rows": 391,
+    "purged": 214,
+    "embargoed": 40,
+    "auc": {
+     "core_v2": 0.49760191846522783,
+     "core_rsi_v2": 0.487410071942446,
+     "core_regime_v2": 0.4733213429256595,
+     "core_rsi_regime_v2": 0.44994004796163073
+    },
+    "within_day_auc": {
+     "core_v2": 0.4764169000933707,
+     "core_rsi_v2": 0.49135037348272637,
+     "core_regime_v2": 0.5360317460317461,
+     "core_rsi_regime_v2": 0.5218113912231559
+    }
+   },
+   {
+    "week": "2026-W49",
+    "status": "ok",
+    "validation_rows": 215,
+    "validation_positives": 32,
+    "training_rows": 559,
+    "purged": 201,
+    "embargoed": 48,
+    "auc": {
+     "core_v2": 0.5575478142076502,
+     "core_rsi_v2": 0.5488387978142076,
+     "core_regime_v2": 0.5584016393442622,
+     "core_rsi_regime_v2": 0.5599385245901639
+    },
+    "within_day_auc": {
+     "core_v2": 0.5528113192081208,
+     "core_rsi_v2": 0.5380251144269136,
+     "core_regime_v2": 0.5254598097776509,
+     "core_rsi_regime_v2": 0.5223489842380398
+    }
+   },
+   {
+    "week": "2026-W50",
+    "status": "ok",
+    "validation_rows": 218,
+    "validation_positives": 37,
+    "training_rows": 766,
+    "purged": 215,
+    "embargoed": 42,
+    "auc": {
+     "core_v2": 0.4599074212333881,
+     "core_rsi_v2": 0.4255636852321935,
+     "core_regime_v2": 0.4303419441540989,
+     "core_rsi_regime_v2": 0.41839629684933555
+    },
+    "within_day_auc": {
+     "core_v2": 0.4640852130325815,
+     "core_rsi_v2": 0.44422668240850055,
+     "core_regime_v2": 0.4459520702582903,
+     "core_rsi_regime_v2": 0.43596791565691084
+    }
+   },
+   {
+    "week": "2026-W51",
+    "status": "ok",
+    "validation_rows": 47,
+    "validation_positives": 15,
+    "training_rows": 974,
+    "purged": 218,
+    "embargoed": 49,
+    "auc": {
+     "core_v2": 0.5645833333333333,
+     "core_rsi_v2": 0.5541666666666666,
+     "core_regime_v2": 0.53125,
+     "core_rsi_regime_v2": 0.5791666666666666
+    },
+    "within_day_auc": {
+     "core_v2": 0.5645833333333333,
+     "core_rsi_v2": 0.5541666666666666,
+     "core_regime_v2": 0.53125,
+     "core_rsi_regime_v2": 0.5791666666666666
+    }
+   }
+  ]
+ },
+ "decision": {
+  "recommended_feature_set": "core_v2",
+  "reason": "no addition met the keep rule; keep the six repaired core inputs",
+  "tests": {
+   "core_rsi_v2": {
+    "arm": "core_rsi_v2",
+    "versus": "core_v2",
+    "weeks": 6,
+    "weeks_better": 2,
+    "mean_auc_gain": -0.0121,
+    "share_better": "2/6",
+    "passed": false,
+    "reason": "below rule",
+    "check_mean_auc_gain": -0.0195
+   },
+   "core_regime_v2": {
+    "arm": "core_regime_v2",
+    "versus": "core_v2",
+    "weeks": 6,
+    "weeks_better": 1,
+    "mean_auc_gain": -0.0236,
+    "share_better": "1/6",
+    "passed": false,
+    "reason": "below rule",
+    "check_mean_auc_gain": -0.0134
+   },
+   "core_rsi_regime_v2": {
+    "arm": "core_rsi_regime_v2",
+    "versus": "core_v2",
+    "weeks": 6,
+    "weeks_better": 2,
+    "mean_auc_gain": -0.0178,
+    "share_better": "2/6",
+    "passed": false,
+    "reason": "below rule",
+    "check_mean_auc_gain": -0.0203
+   }
+  }
+ },
+ "library_versions": {
+  "numpy": "2.5.1",
+  "scikit-learn": "1.9.0",
+  "xgboost": "3.3.0",
+  "lightgbm": "4.7.0",
+  "catboost": "1.2.10"
+ }
+}
