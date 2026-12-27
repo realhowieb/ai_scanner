@@ -359,6 +359,68 @@ class PublicTickerIndex(BaseModel):
     generated_at: Optional[str] = None
 
 
+class MarketDayPick(BaseModel):
+    ticker: str
+    price: Optional[float] = Field(default=None, description="Price at the scan that first saw it that day")
+    matured: bool = Field(description="Its 5 trading days are over")
+    return_5d: Optional[float] = None
+    vs_spy_5d: Optional[float] = None
+    dip_5d: Optional[float] = Field(default=None, description="Deepest low within the 5 days, % from the entry")
+    live: bool = Field(description="Tagged by the scan itself, not by running the rules later")
+
+
+class MarketDaySetup(BaseModel):
+    id: str
+    name: str
+    summary: str
+    count: int
+    matured: int
+    up: int
+    beat_spy: int
+    avg_return_5d: Optional[float] = None
+    avg_vs_spy_5d: Optional[float] = None
+    picks: List[MarketDayPick] = Field(default=[], description="Best 5-day move first, unfinished picks last; losers included")
+
+
+class MarketDayIndexMove(BaseModel):
+    ticker: str
+    close: float
+    chg_pct: float
+
+
+class PublicMarketDay(BaseModel):
+    day: str
+    rules_version: str
+    condition: TickerCondition = Field(description="Market condition going into the day (the previous close)")
+    indexes: List[MarketDayIndexMove] = []
+    setups: List[MarketDaySetup] = []
+    picks: int
+    stocks: int
+    matured: int
+    beat_spy: int
+    trailed_spy: int
+    backfilled: bool = Field(description="Some picks were found by running the rules over the saved scan later")
+    live_since: Optional[str] = Field(default=None, description="First day setups were tagged live")
+    previous_day: Optional[str] = None
+    next_day: Optional[str] = None
+    week: Optional[str] = Field(default=None, description="Its published weekly recap, e.g. 2026-W51")
+    generated_at: Optional[str] = None
+
+
+class MarketDayIndexRow(BaseModel):
+    day: str
+    picks: int
+    matured: int
+    live: int
+
+
+class PublicMarketDayIndex(BaseModel):
+    count: int
+    days: List[MarketDayIndexRow] = Field(default=[], description="Newest first")
+    live_since: Optional[str] = None
+    generated_at: Optional[str] = None
+
+
 class SetupRecord(BaseModel):
     rules_version: str
     min_picks: int

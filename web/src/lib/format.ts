@@ -111,3 +111,8 @@ export function setupLabel(s: string | null | undefined): string {
   if (!s) return "Signal";
   return SETUP_LABELS[s] || s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
+
+/** A calendar day (YYYY-MM-DD) in full: "Tuesday, December 15, 2026". */
+export function longDay(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}

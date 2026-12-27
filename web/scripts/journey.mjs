@@ -575,6 +575,35 @@ await step("Public ticker pages: index, setup check, past setups, no score", asy
   check("Public ticker pages: index, setup check, past setups, no score", ok, detail);
 });
 
+await step("Public market days: index, a day's setups with losers, no score", async () => {
+  // /market lists finished trading days; a day page shows every setup's picks with their next
+  // 5 trading days, points search engines at /market/{day}, and never shows the HSF Score.
+  // A fresh database (CI) has no setup history: then only the index heading is required.
+  const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ap = await anon.newPage();
+  await ap.goto(`${BASE}/market`);
+  await ap.getByRole("heading", { level: 1, name: "Daily stock setups and what happened next" }).waitFor();
+  const first = ap.locator("main a[href^='/market/']").first();
+  const href = (await first.count()) ? await first.getAttribute("href") : null;
+  let detail = "index empty (no setup history yet)";
+  let ok = true;
+  if (href) {
+    await ap.goto(`${BASE}${href}`);
+    const day = href.split("/").pop();
+    const h1 = ((await ap.getByRole("heading", { level: 1 }).first().textContent()) ?? "").trim();
+    const cards = await ap.getByTestId("market-day-setup").count();
+    const rows = await ap.locator("[data-testid='market-day-setup'] tbody tr").count();
+    const canonical = await ap.locator("link[rel='canonical']").getAttribute("href").catch(() => null);
+    const score = await ap.getByText(/HSF Score \d/).count();
+    const overflow = await ap.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    await shot(ap, "journey-market-day-phone");
+    ok = h1.startsWith("Stock setups for") && cards > 0 && rows > 0 && !!canonical?.endsWith(`/market/${day}`) && score === 0 && !overflow;
+    detail = `${day}: h1 "${h1}", ${cards} setups, ${rows} rows, canonical ${canonical}, score text ${score}${overflow ? ", scrolls sideways" : ""}`;
+  }
+  await anon.close();
+  check("Public market days: index, a day's setups with losers, no score", ok, detail);
+});
+
 await step("sign-up form is short and keeps a plan picked on Pricing", async () => {
   const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const ap = await anon.newPage();

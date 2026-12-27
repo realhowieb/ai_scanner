@@ -10542,6 +10542,202 @@
     "title": "MarketCondition",
     "type": "object"
    },
+   "MarketDayIndexMove": {
+    "properties": {
+     "chg_pct": {
+      "title": "Chg Pct",
+      "type": "number"
+     },
+     "close": {
+      "title": "Close",
+      "type": "number"
+     },
+     "ticker": {
+      "title": "Ticker",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticker",
+     "close",
+     "chg_pct"
+    ],
+    "title": "MarketDayIndexMove",
+    "type": "object"
+   },
+   "MarketDayIndexRow": {
+    "properties": {
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "live": {
+      "title": "Live",
+      "type": "integer"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "day",
+     "picks",
+     "matured",
+     "live"
+    ],
+    "title": "MarketDayIndexRow",
+    "type": "object"
+   },
+   "MarketDayPick": {
+    "properties": {
+     "dip_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Deepest low within the 5 days, % from the entry",
+      "title": "Dip 5D"
+     },
+     "live": {
+      "description": "Tagged by the scan itself, not by running the rules later",
+      "title": "Live",
+      "type": "boolean"
+     },
+     "matured": {
+      "description": "Its 5 trading days are over",
+      "title": "Matured",
+      "type": "boolean"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Price at the scan that first saw it that day",
+      "title": "Price"
+     },
+     "return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return 5D"
+     },
+     "ticker": {
+      "title": "Ticker",
+      "type": "string"
+     },
+     "vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs Spy 5D"
+     }
+    },
+    "required": [
+     "ticker",
+     "matured",
+     "live"
+    ],
+    "title": "MarketDayPick",
+    "type": "object"
+   },
+   "MarketDaySetup": {
+    "properties": {
+     "avg_return_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Return 5D"
+     },
+     "avg_vs_spy_5d": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Vs Spy 5D"
+     },
+     "beat_spy": {
+      "title": "Beat Spy",
+      "type": "integer"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "picks": {
+      "default": [],
+      "description": "Best 5-day move first, unfinished picks last; losers included",
+      "items": {
+       "$ref": "#/components/schemas/MarketDayPick"
+      },
+      "title": "Picks",
+      "type": "array"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "up": {
+      "title": "Up",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "count",
+     "matured",
+     "up",
+     "beat_spy"
+    ],
+    "title": "MarketDaySetup",
+    "type": "object"
+   },
    "MarketingCampaign": {
     "properties": {
      "accounts": {
@@ -15420,6 +15616,177 @@
      "on_sale"
     ],
     "title": "PublicFoundingTier",
+    "type": "object"
+   },
+   "PublicMarketDay": {
+    "properties": {
+     "backfilled": {
+      "description": "Some picks were found by running the rules over the saved scan later",
+      "title": "Backfilled",
+      "type": "boolean"
+     },
+     "beat_spy": {
+      "title": "Beat Spy",
+      "type": "integer"
+     },
+     "condition": {
+      "$ref": "#/components/schemas/TickerCondition",
+      "description": "Market condition going into the day (the previous close)"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "indexes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MarketDayIndexMove"
+      },
+      "title": "Indexes",
+      "type": "array"
+     },
+     "live_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "First day setups were tagged live",
+      "title": "Live Since"
+     },
+     "matured": {
+      "title": "Matured",
+      "type": "integer"
+     },
+     "next_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Day"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "previous_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Previous Day"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "string"
+     },
+     "setups": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MarketDaySetup"
+      },
+      "title": "Setups",
+      "type": "array"
+     },
+     "stocks": {
+      "title": "Stocks",
+      "type": "integer"
+     },
+     "trailed_spy": {
+      "title": "Trailed Spy",
+      "type": "integer"
+     },
+     "week": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its published weekly recap, e.g. 2026-W51",
+      "title": "Week"
+     }
+    },
+    "required": [
+     "day",
+     "rules_version",
+     "condition",
+     "picks",
+     "stocks",
+     "matured",
+     "beat_spy",
+     "trailed_spy",
+     "backfilled"
+    ],
+    "title": "PublicMarketDay",
+    "type": "object"
+   },
+   "PublicMarketDayIndex": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "days": {
+      "default": [],
+      "description": "Newest first",
+      "items": {
+       "$ref": "#/components/schemas/MarketDayIndexRow"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "live_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Since"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "PublicMarketDayIndex",
     "type": "object"
    },
    "PublicRecap": {
@@ -35200,6 +35567,91 @@
      }
     },
     "summary": "Whether the email list form is open"
+   }
+  },
+  "/v1/public/market-days": {
+   "get": {
+    "description": "Every finished trading day on which a named setup flagged a stock, newest first,\nwith its pick counts. The website's /market index and sitemap use it. Cached 30 minutes.",
+    "operationId": "public_market_days_v1_public_market_days_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicMarketDayIndex"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     },
+     "503": {
+      "description": "Index unavailable"
+     }
+    },
+    "summary": "Trading days with a public market page (public)"
+   }
+  },
+  "/v1/public/market-days/{day}": {
+   "get": {
+    "description": "Every stock a named setup flagged that day, grouped by setup, with the next 5 trading\ndays (move, vs SPY, deepest dip; losers included), the market condition going in and\nthe index closes. Published after the close. Never the HSF Score. Cached 30 minutes.",
+    "operationId": "public_market_day_v1_public_market_days__day__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "day",
+      "required": true,
+      "schema": {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "title": "Day",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicMarketDay"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "No page for that day"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidationErrorResponse"
+        }
+       }
+      },
+      "description": "Invalid request fields"
+     },
+     "429": {
+      "description": "Too many requests"
+     },
+     "503": {
+      "description": "Page unavailable"
+     }
+    },
+    "summary": "One trading day: the setups flagged and how each stock did over 5 days (public)"
    }
   },
   "/v1/public/setups": {

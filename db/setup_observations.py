@@ -190,3 +190,46 @@ def ticker_counts(rules_version: str) -> List[Dict[str, Any]]:
         return rows
     finally:
         conn.close()
+
+
+def fetch_day(rules_version: str, day: dt.date) -> List[Dict[str, Any]]:
+    """Every sighting of one rules version on one ET day (public market-day page)."""
+    conn = get_neon_conn()
+    if conn is None:
+        return []
+    try:
+        _ensure_schema(conn)
+        cur = conn.cursor()
+        cols = [c for c in COLUMNS]
+        cur.execute(
+            f"SELECT {', '.join(cols)} FROM setup_observations "  # nosec B608 - fixed columns
+            "WHERE rules_version = %s AND entry_day = %s ORDER BY setup ASC, ticker ASC",
+            (rules_version, day),
+        )
+        rows = [_row(r, cols) for r in cur.fetchall() or []]
+        cur.close()
+        return rows
+    finally:
+        conn.close()
+
+
+def day_counts(rules_version: str) -> List[Dict[str, Any]]:
+    """Every ET day with a sighting: {day, picks, matured, live}, oldest first. live counts
+    sightings tagged by the scan itself (recomputed = false), not by the backfill."""
+    conn = get_neon_conn()
+    if conn is None:
+        return []
+    try:
+        _ensure_schema(conn)
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT entry_day AS day, COUNT(*) AS picks, COUNT(return_5d) AS matured, "
+            "COUNT(*) FILTER (WHERE NOT recomputed) AS live FROM setup_observations "
+            "WHERE rules_version = %s GROUP BY entry_day ORDER BY entry_day ASC",
+            (rules_version,),
+        )
+        rows = [_row(r, ("day", "picks", "matured", "live")) for r in cur.fetchall() or []]
+        cur.close()
+        return rows
+    finally:
+        conn.close()
