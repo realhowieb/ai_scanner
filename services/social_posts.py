@@ -54,6 +54,9 @@ START_WEEK = {"spotlight": "2026-W48", "explainer": "2026-W47", "record": "2026-
 RECORD_LAG_WEEKS = 2
 RECORD_DISCLAIMER = "Past results, not a forecast."
 THREADS_MAX = 500  # Threads rejects longer posts
+# Picks still unscored this many days after their week (Thursday 6pm ET drafts come 13 days
+# after) have no price bars, e.g. a stock that stopped trading, and are left out.
+RECORD_SCORE_GRACE_DAYS = 12
 MAX_ATTEMPTS = 3
 PREVIEW_TTL_S = 600
 LEAD = dt.timedelta(hours=2)  # automatic drafts stop this long before the post time
@@ -317,11 +320,14 @@ def record_days(week: str) -> tuple:
     return mon, mon + dt.timedelta(days=4)
 
 
-def compose_record(week: str, rows: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+def compose_record(week: str, rows: Optional[List[Dict[str, Any]]] = None,
+                   today: Optional[dt.date] = None) -> Optional[Dict[str, Any]]:
     """How every named setup did over 5 trading days, for the stocks flagged in the week
     RECORD_LAG_WEEKS back: picks, average move vs SPY, how many beat SPY, best and worst
     stock. Every setup with a scored pick is listed. Raises NotReady while any of that week's
-    picks still waits for its score, so the post never goes out half counted."""
+    picks still waits for its score, so the post never goes out half counted, until
+    RECORD_SCORE_GRACE_DAYS after the week: a pick still unscored by then has no price bars
+    (the stock stopped trading, e.g. a buyout) and is left out and counted in the post."""
     from scan.setups import RULES_VERSION, SETUPS
 
     start, end = record_days(week)
@@ -331,7 +337,9 @@ def compose_record(week: str, rows: Optional[List[Dict[str, Any]]] = None) -> Op
         rows = fetch_range(RULES_VERSION, start, end)
     if not rows:
         return None
-    if any(r.get("outcome_computed_at") is None for r in rows):
+    unscored = sum(1 for r in rows if r.get("outcome_computed_at") is None)
+    today = today or dt.datetime.now(UTC).astimezone(_et()).date()
+    if unscored and today < end + dt.timedelta(days=RECORD_SCORE_GRACE_DAYS):
         raise NotReady(f"{_range(start, end)} picks aren't all scored yet")
 
     def num(v: Any) -> Optional[float]:
@@ -375,6 +383,8 @@ def compose_record(week: str, rows: Optional[List[Dict[str, Any]]] = None) -> Op
                 f"worst ${g['worst']['ticker']} {_signed(g['worst']['move'])}")
 
     tail = f"{total} picks, {beat} beat SPY."
+    if unscored:
+        tail += f" {unscored} more {'was' if unscored == 1 else 'were'} left out: no price data."
     foot = " ".join(x for x in (how, RECORD_DISCLAIMER, "Not financial advice.") if x)
     body = (f"How HSF's setups did, {span}. Every stock flagged that week, 5 trading days later, vs SPY:\n\n"
             + "\n".join(line(g, i == 0) for i, g in enumerate(groups))

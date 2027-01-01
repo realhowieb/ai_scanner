@@ -283,8 +283,15 @@ class RecordPostTests(unittest.TestCase):
         self.assertEqual(p["page"], "/market")
 
     def test_waits_until_every_pick_is_scored(self):
+        late = RECORD_ROWS + [_rec("MKTX", "coiled", None, None, scored=False)]
         with self.assertRaises(self.sp.NotReady):
-            self.sp.compose_record("2026-W53", rows=RECORD_ROWS + [_rec("LATE", "coiled", None, None, scored=False)])
+            self.sp.compose_record("2026-W53", rows=late, today=dt.date(2026, 12, 29))
+        # 2026-12-31: a stock that stopped trading never gets its 5-day score; after the grace
+        # days it's left out and counted instead of holding the post back.
+        p = self.sp.compose_record("2026-W53", rows=late, today=dt.date(2026, 12, 31))
+        self.assertIn("7 picks, 3 beat SPY. 1 more was left out: no price data.", p["body"])
+        self.assertNotIn("MKTX", p["body"])
+        self.assertLessEqual(len(self.sp.channel_text(p, "threads")), self.sp.THREADS_MAX)
         self.assertIsNone(self.sp.compose_record("2026-W53", rows=[]))
 
     def test_live_picks_drop_the_after_the_fact_label(self):
